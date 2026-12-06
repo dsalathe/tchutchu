@@ -1,9 +1,9 @@
 <template>
 <div class="player-state">
   <div class="tickets-container board">
-    <div class="tickets-head"><span>Your tickets</span><span>pts</span></div>
-    <div v-for="t in parsedTickets" :key="t.id" class="ticket">
-      <span v-if="t.from" class="route-name">{{ t.from }} <span class="arrow">→</span> {{ t.to }}</span>
+    <div class="tickets-head"><span>Your tickets · {{ doneCount }}/{{ tickets.length }} done</span><span>pts</span></div>
+    <div v-for="t in parsedTickets" :key="t.id" class="ticket" :class="{ done: t.done }" :title="t.done ? 'Connected!' : 'Not connected yet'">
+      <span v-if="t.from" class="route-name"><span class="check">{{ t.done ? '✓' : '·' }}</span>{{ t.from }} <span class="arrow">→</span> {{ t.to }}</span>
       <span v-else class="route-name">{{ t.display }}</span>
       <span v-if="t.points" class="pts">{{ t.points }}</span>
     </div>
@@ -28,10 +28,13 @@ export default {
     Card
   },
   computed: {
+    doneCount () {
+      return this.tickets.filter(t => t.done).length
+    },
     parsedTickets () {
       return this.tickets.map(t => {
         const m = /^(.*) - (.*) \((\d+)\)$/.exec(t.display)
-        return m ? { id: t.id, from: m[1], to: m[2], points: m[3] } : { id: t.id, display: t.display }
+        return m ? { id: t.id, from: m[1], to: m[2], points: m[3], done: t.done } : { id: t.id, display: t.display, done: t.done }
       })
     },
     hand () {
@@ -75,6 +78,10 @@ export default {
   border-bottom: 1px dashed rgba(255, 255, 255, .08);
 }
 .route-name { color: #f4efe3; }
+.check { display: inline-block; width: 1.4em; color: #6f7c7c; }
+.ticket.done .check { color: #7ee08a; font-weight: 600; }
+.ticket.done .route-name { color: #b9e8be; }
+.ticket.done .pts { color: #7ee08a; }
 .arrow { color: var(--signal); font-weight: 600; }
 .pts { color: var(--amber); font-weight: 600; min-width: 2ch; text-align: right; }
 .empty, .empty-hand { color: var(--muted); font-size: 13px; margin: 8px 0; }
