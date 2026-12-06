@@ -218,4 +218,9 @@ td.chatMsg { color: #cfd6d4; }
   .text-message { font-size: 11px; padding: 4px 6px; }
   .smallCard { height: 17px; width: 10px; margin: -3px 2px -7px 2px; }
 }
+@media (max-width: 760px) {
+  .tab__content { font-size: 12px; }
+  .text-message { font-size: 13px; }
+  .tab + label { font-size: 11px; padding: 5px 3px; }
+}
 </style>

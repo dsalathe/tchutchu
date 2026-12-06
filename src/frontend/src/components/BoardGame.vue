@@ -237,5 +237,10 @@ img {
   }
 }
 
+@media (max-width: 760px) {
+  img, .generated-board { width: 100%; }
+  .selector { position: fixed; top: auto; left: 8px; right: 8px; bottom: 8px; }
+}
+
 @import '@/assets/styles/routes.css'
 </style>

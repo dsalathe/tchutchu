@@ -126,4 +126,11 @@ export default {
   .pile-count { font-size: 9px; }
   .deck-caption { display: none; }
 }
+@media (max-width: 760px) {
+  .deck-view { flex-direction: row; justify-content: space-between; max-height: none; overflow: visible; gap: 4px; padding: 2px 0 4px; }
+  .card :deep(.game-card) { height: 60px; width: 40px; margin: 0; }
+  .pile { max-width: 64px; padding: 5px 6px; gap: 2px 4px; box-shadow: 2px 2px 0 var(--ink); }
+  .pile-label { font-size: 8px; letter-spacing: .06em; }
+  .pile-count { font-size: 13px; }
+}
 </style>

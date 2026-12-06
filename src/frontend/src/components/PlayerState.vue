@@ -120,4 +120,10 @@ export default {
   .cards-container { gap: 6px; }
   .number { font-size: 9px; min-width: 16px; padding: 0 3px; }
 }
+@media (max-width: 760px) {
+  .player-state { flex-direction: column-reverse; height: auto; gap: 10px; }
+  .tickets-container { flex: none; max-height: 168px; font-size: 13px; padding: 8px 10px; }
+  .cards-container { gap: 10px; padding: 4px 4px 0; min-height: 56px; }
+  .number { font-size: 11px; min-width: 20px; }
+}
 </style>

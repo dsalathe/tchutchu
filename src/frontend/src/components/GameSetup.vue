@@ -418,4 +418,18 @@ export default {
   .lede { font-size: 14px; }
   .loco { width: 160px; left: calc(100% - 190px); }
 }
+@media (max-width: 760px) {
+  .lobby { padding: 8px 10px 90px; }
+  .hero h1 { font-size: 36px; }
+  .lede { margin-bottom: 12px; }
+  .modes { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mode { grid-template-columns: 1fr; padding: 10px 12px; row-gap: 4px; }
+  .mode-icon { grid-row: auto; width: 30px; height: 30px; font-size: 15px; }
+  .mode-title { font-size: 15px; }
+  .mode-sub { font-size: 12px; }
+  .setup { padding: 14px; }
+  .board-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .board-name { font-size: 12px; }
+  .actions .btn { width: 100%; }
+}
 </style>

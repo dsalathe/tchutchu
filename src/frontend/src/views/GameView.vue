@@ -340,32 +340,24 @@ export default {
 }
 
 @media (max-width: 1200px) {
-  .lobby-layout { grid-template-columns: 1fr; padding: 0 8px; }
+  .lobby-layout { grid-template-columns: minmax(0, 1fr); padding: 0 8px; }
   .lounge { display: none; }
   .game { padding: 0 4px 4px; gap: 4px; }
   .top { gap: 4px; }
 }
 
-@media screen and (orientation:portrait) {
-  .top-left {
-    max-width: 70%;
-  }
-  #board {
-    opacity: 0.3;
-  }
-
-  .game .top-left::after {
-    position: absolute;
-    top: 15%;
-    font-weight: bold;
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    padding: 8px;
-    background: var(--card);
-    text-align: center;
-    color: var(--signal);
-    content: "Turn your phone sideways to play";
-  }
+@media (max-width: 760px) {
+  .lobby-layout { padding: 0 4px; }
+  .game { padding: 0 6px 12px; gap: 10px; }
+  .top, .top-left { display: contents; }
+  #stats { order: 1; }
+  #board { order: 2; align-self: stretch; box-shadow: 3px 3px 0 var(--ink); }
+  .ownturn #board { box-shadow: 3px 3px 0 var(--signal), 0 0 0 3px rgba(218, 41, 28, .18); }
+  #deck { order: 3; flex: none; }
+  .bottom { order: 4; flex: none; }
+  #chat { order: 5; flex: none; height: 240px; }
+  .game-over-card { padding: 20px; }
+  .game-over-card h2 { font-size: 32px; }
+  .go-figures dd { font-size: 20px; }
 }
-
 </style>

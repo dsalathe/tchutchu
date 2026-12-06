@@ -178,4 +178,10 @@ export default {
   .figures dt { font-size: 7px; }
   .dot, .avatar-wrapper { width: 20px; height: 20px; font-size: 11px; }
 }
+@media (max-width: 760px) {
+  .player-name strong { font-size: 14px; }
+  .player-name small { font-size: 9px; }
+  .figures dt { font-size: 8px; letter-spacing: .02em; }
+  .figures dd { font-size: 15px; }
+}
 </style>
