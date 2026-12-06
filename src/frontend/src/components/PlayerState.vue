@@ -1,7 +1,7 @@
 <template>
 <div class="player-state">
   <div class="tickets-container board">
-    <div class="tickets-head"><span>Your tickets · {{ doneCount }}/{{ tickets.length }} done</span>
+    <div class="tickets-head"><span>{{ owner ? owner + '\'s' : 'Your' }} tickets · {{ doneCount }}/{{ tickets.length }} done</span>
       <button v-if="canHint" type="button" class="hint-btn" @click="$emit('hint')" title="What would the computer do in your seat?">💡 Hint</button>
       <span>pts</span></div>
     <div v-for="t in parsedTickets" :key="t.id" class="ticket" :class="{ done: t.done, focused: focused === t.id }" :title="t.done ? 'Connected!' : 'Not connected yet'"
@@ -26,7 +26,7 @@
 import Card from '@/components/GameCard.vue'
 
 export default {
-  props: ['tickets', 'cards', 'focused', 'canHint'],
+  props: ['tickets', 'cards', 'focused', 'canHint', 'owner'],
   emits: ['focus-ticket', 'hint'],
   components: {
     Card

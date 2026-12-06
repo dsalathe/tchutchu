@@ -4,8 +4,9 @@
  * It is the end-to-end smoke test, and the quickest way to get the app into a given state for a screenshot.
  *
  *   node scripts/e2e-bot-game.cjs [--url http://localhost:8081] [--board <curated id>|classic] [--level relaxed|sharp]
- *                                 [--turns N] [--shots dir] [--mobile] [--keep-open-ms N]
+ *                                 [--turns N] [--shots dir] [--mobile] [--keep-open-ms N] [--watch]
  *
+ * --watch starts "Watch a match" (two computers) instead and waits for the result.
  * --turns N stops after N of our own turns (default: play to the end). --shots writes PNGs of the main states.
  * Needs Playwright (preinstalled in Claude cloud sessions; otherwise `npm i -g playwright`).
  * Exit code 0 when the game reached the asked point without a page error.
@@ -44,6 +45,7 @@ async function main () {
   }
 
   await page.goto(url)
+  if (arg('watch', false)) return watch(page, browser, shot, errors)
   await page.getByRole('button', { name: /Play the computer/ }).click()
   await page.fill('#nameInput', 'Ada')
   await page.locator('.level', { hasText: new RegExp(level, 'i') }).click()
@@ -126,6 +128,25 @@ async function main () {
   if (keep) await page.waitForTimeout(keep)
   await browser.close()
   process.exit(errors.length || (maxTurns === 100000 && !finished) ? 1 : 0)
+}
+
+/** Watches a fast match between two computer players until the result card shows. */
+async function watch (page, browser, shot, errors) {
+  await page.getByRole('button', { name: /Watch a match/ }).click()
+  await shot('w1-setup')
+  await page.click('#send')
+  await page.waitForSelector('.game', { timeout: 30000 })
+  const started = Date.now()
+  await page.waitForTimeout(Number(arg('watch-shot-ms', 4000)))
+  await shot('w2-watching')
+  await page.waitForSelector('.game-over', { timeout: timeoutMs })
+  await page.waitForTimeout(600)
+  await shot('w3-result')
+  const result = await page.locator('.game-over-card').innerText()
+  const selectors = await page.locator('.selector').count()
+  console.log(JSON.stringify({ finished: true, seconds: Math.round((Date.now() - started) / 1000), result, selectors, errors }, null, 2))
+  await browser.close()
+  process.exit(errors.length || selectors ? 1 : 0)
 }
 
 /** Number of routes drawn in our color, a cheap way to see that a claim went through. */
