@@ -38,7 +38,7 @@
     </g>
 
     <g class="routes">
-      <g v-for="(r, i) in map.routes" :key="r.id" class="route" :class="{ clickable: interactive, fresh: fresh === r.id, glow: glowing.has(r.id) }"
+      <g v-for="(r, i) in map.routes" :key="r.id" class="route" :class="{ clickable: interactive, fresh: fresh === r.id, glow: glowing.has(r.id), hinted: hinted === r.id, planned: planned.has(r.id) && hinted !== r.id }"
          @click="interactive && $emit('route-click', r)">
         <title>{{ map.stations[r.from].name }} – {{ map.stations[r.to].name }}: {{ r.length }} {{ r.color.toLowerCase() }}{{ r.tunnel ? ' (tunnel)' : '' }}</title>
         <line v-if="interactive && cars[i].length" class="hit" :x1="cars[i][0].x" :y1="cars[i][0].y"
@@ -53,6 +53,10 @@
               :stroke-dasharray="r.tunnel && !claimed[r.id] ? '3 1.6' : null"
               :opacity="dim(r) ? 0.35 : 1"/>
       </g>
+    </g>
+
+    <g class="focus" v-if="focusStations.length">
+      <circle v-for="id in focusStations" :key="'f' + id" :cx="map.stations[id].x" :cy="map.stations[id].y" r="13" class="focus-ring"/>
     </g>
 
     <g class="stations">
@@ -87,6 +91,11 @@ export default {
     /** when set, routes not in this list are dimmed */
     focusRoutes: { type: Array, default: null },
     fresh: { type: String, default: null },
+    /** route id the hint tells the player to claim, and route ids on the way of their tickets */
+    hinted: { type: String, default: null },
+    plan: { type: Array, default: () => [] },
+    /** station ids of the ticket the player points at */
+    focusStations: { type: Array, default: () => [] },
     /** route ids to light up permanently (the longest trails at the end of a game) */
     glow: { type: Array, default: () => [] }
   },
@@ -100,6 +109,7 @@ export default {
     cars () { return this.map.routes.map(r => routeCars(this.map, r, this.bigPop)) },
     labels () { return placeLabels(this.map, this.cars) },
     lakePaths () { return this.map.lakes.flatMap(l => l.paths.map(pathD)) },
+    planned () { return new Set(this.plan) },
     glowing () { return new Set(this.glow) },
     highlighted () { return new Set(this.highlightStations) },
     maxPeak () { return Math.max(1, ...this.map.peaks.map(p => p.elevation)) }
@@ -129,6 +139,11 @@ export default {
   stroke-linejoin: round;
 }
 .route.clickable { cursor: pointer; }
+.route.planned rect { stroke: #ff9d00; stroke-width: 2.4; stroke-dasharray: 3 2; }
+.route.hinted rect { stroke: #ff9d00; stroke-width: 3; animation: hinted 1s ease-in-out infinite; }
+@keyframes hinted { 50% { filter: drop-shadow(0 0 5px #ffb300) drop-shadow(0 0 2px #ffb300); } }
+.focus-ring { fill: rgba(255, 216, 77, .35); stroke: #da291c; stroke-width: 2.5; animation: focus 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes focus { 50% { transform: scale(1.35); opacity: .6; } }
 .route.glow rect { filter: drop-shadow(0 0 4px #ffc94a) drop-shadow(0 0 1.5px #ffc94a); }
 .route.fresh rect { animation: fresh 1.1s ease-in-out 4; }
 @keyframes fresh { 50% { filter: drop-shadow(0 0 5px #ffc94a) drop-shadow(0 0 2px #ffc94a); } }

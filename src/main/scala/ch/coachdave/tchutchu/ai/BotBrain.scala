@@ -100,6 +100,11 @@ class BotBrain(map: GameMap, level: BotLevel = BotLevel.Sharp, rnd: scala.util.R
       .sortBy { case (pts, (cost, _)) => -(pts / (cost + 1.0)) }
       .headOption.map { case (pts, (_, routes)) => (pts, routes) }
 
+  /** The unclaimed routes this player would build for one open ticket, or None if the ticket is done or blocked. */
+  def planFor(ticket: Ticket, v: View): Option[List[Route]] =
+    if isDone(ticket, v.ownRoutes) then None
+    else ticketPlan(ticket, v, r => MissingCardCost * missing(r, v)).map(_._2)
+
   /** Cards still missing to claim a route with the current hand (best color for gray routes). */
   def missing(r: Route, v: View): Int =
     val locos = if r.level == Route.Level.UNDERGROUND then v.own.cards.countOf(Card.LOCOMOTIVE) else 0

@@ -2,17 +2,18 @@
   <div id="board-game">
     <div v-if="dataMap.generated" class="generated-board">
       <TrainMap :map="dataMap.generated" :interactive="!isDisabled && !isDrawing" :claimed="claimedColors" :fresh="freshRouteId" :glow="glowRouteIds"
+        :hinted="routeId(hintRoute)" :plan="(planRoutes || []).map(routeId).filter(Boolean)" :focusStations="[...focusStations]"
         :highlightStations="[...destinations, ...possibleDestinations]" @route-click="onGeneratedRouteClick"/>
     </div>
     <template v-else>
     <div v-for="(r, i) in dataMap.routes" :key="r.id" class="route">
       <div v-for="chunk in r.length" :key="r.id+'_'+chunk+i" :id="r.id+'_'+chunk" @mouseover="increaseRoute(i)" @mouseleave="decreaseRoute(i)"
       :style="{ backgroundColor: getStyle(r, i), border: getBorder(r, i), scale: getTransform(r, i)}" @click="seize(r, i)"
-      :class="['chunk', { fresh: i === freshRoute, glow: glows(i) }]">{{ getContent(i) }}
+      :class="['chunk', { fresh: i === freshRoute, glow: glows(i), hinted: i === hintRoute, planned: (planRoutes || []).includes(i) && i !== hintRoute }]">{{ getContent(i) }}
       </div>
     </div>
     <div v-for="s in dataMap.stations" :key="'station'+s.id" :style="{ backgroundColor: getBCStation(s), border: getBorderStation(s)}"
-    class="station" :id="'s'+s.id"><div :class="{destination: isDestination(s), destinationSelected: isPossibleDestination(s)}"></div></div>
+    class="station" :class="{ focus: focusStations.has(s.id) }" :id="'s'+s.id"><div :class="{destination: isDestination(s), destinationSelected: isPossibleDestination(s)}"></div></div>
     </template>
     <ItemSelector v-if="displayedTickets.length" :items="displayedTickets" :confirmChoice="onTicketsSelected" :minItems="minItems"
     maxItems="5" :areCards="false" :addPossibleDestination="addPossibleDestination" :removePossibleDestination="removePossibleDestination"
@@ -43,7 +44,7 @@ export default {
   },
   props: ['displayedTickets', 'onTicketsSelected', 'dataMap', 'isDisabled', 'cards',
     'seizeRoute', 'isDrawing', 'takenRoutesP1', 'takenRoutesP2', 'tunnelAdditonalCards',
-    'seizeTunnel', 'wagons', 'tickets', 'freshRoute', 'glowRoutes'],
+    'seizeTunnel', 'wagons', 'tickets', 'freshRoute', 'glowRoutes', 'hintRoute', 'planRoutes', 'focusTicket'],
   data () {
     return {
       routesSize: Array.from({ length: 100 }, _ => false),
@@ -73,6 +74,11 @@ export default {
     freshRouteId () {
       return this.freshRoute >= 0 && this.dataMap.routes[this.freshRoute] ? this.dataMap.routes[this.freshRoute].id : null
     },
+    /** Stations of the ticket the player is pointing at in their list. */
+    focusStations () {
+      const t = this.focusTicket === null || this.focusTicket === undefined ? null : this.dataMap.tickets[this.focusTicket]
+      return new Set(t ? t.from.concat(t.to).map(s => s.id) : [])
+    },
     glowRouteIds () {
       return (this.glowRoutes || []).map(i => this.dataMap.routes[i]).filter(Boolean).map(r => r.id)
     },
@@ -88,6 +94,10 @@ export default {
     }
   },
   methods: {
+    routeId (index) {
+      const r = index >= 0 ? this.dataMap.routes[index] : null
+      return r ? r.id : null
+    },
     glows (index) {
       return (this.glowRoutes || []).includes(index)
     },
@@ -247,6 +257,10 @@ img {
 }
 
 .chunk.fresh { animation: fresh 1.1s ease-in-out 4; z-index: 5; }
+.chunk.planned { outline: 2px dashed #ffb300; outline-offset: 1px; z-index: 3; }
+.chunk.hinted { outline: 3px solid #ffb300; outline-offset: 2px; z-index: 5; animation: hinted 1s ease-in-out infinite; }
+@keyframes hinted { 50% { outline-offset: 5px; box-shadow: 0 0 12px 3px rgba(255, 179, 0, .8); } }
+.station.focus { background: #ffd84d !important; border: 2px solid #1d1b18 !important; box-shadow: 0 0 0 5px rgba(218, 41, 28, .55); z-index: 6; }
 .chunk.glow { box-shadow: 0 0 0 2px #ffc94a, 0 0 10px 3px rgba(255, 201, 74, .85); z-index: 4; }
 @keyframes fresh {
   50% { box-shadow: 0 0 0 3px #ffc94a, 0 0 14px 4px rgba(255, 201, 74, .9); }

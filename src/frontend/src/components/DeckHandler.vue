@@ -6,10 +6,10 @@
       <progress :value="deckTicketsSize" max="46">{{ deckTicketsSize }}</progress>
     </button>
     <p class="deck-caption">Face up</p>
-    <button class="card" v-for="(card, i) in cards" :key="i" @click="onDraw(i)" :disabled="areCardsDisabled" :title="'Take this ' + card.toLowerCase() + ' card'">
+    <button class="card" :class="{ hinted: hintSlot === i }" v-for="(card, i) in cards" :key="i" @click="onDraw(i)" :disabled="areCardsDisabled" :title="'Take this ' + card.toLowerCase() + ' card'">
       <Card :color="card" />
     </button>
-    <button class="pile cards-pile" @click="onDraw(-1)" :disabled="areCardsDisabled" title="Draw a hidden card">
+    <button class="pile cards-pile" :class="{ hinted: hintSlot === -1 }" @click="onDraw(-1)" :disabled="areCardsDisabled" title="Draw a hidden card">
       <span class="pile-label">Deck</span>
       <span class="pile-count">{{ deckCardsSize }}</span>
       <progress :value="deckCardsSize" max="110">{{ deckCardsSize }}</progress>
@@ -21,7 +21,7 @@
 import Card from '@/components/GameCard.vue'
 
 export default {
-  props: ['cards', 'deckTicketsSize', 'deckCardsSize', 'deckDiscardSize', 'isDisabled', 'drawFirst', 'drawSecond', 'drawTickets'],
+  props: ['cards', 'deckTicketsSize', 'deckCardsSize', 'deckDiscardSize', 'isDisabled', 'drawFirst', 'drawSecond', 'drawTickets', 'hintSlot'],
   components: {
     Card
   },
@@ -52,6 +52,8 @@ export default {
 </script>
 
 <style scoped>
+.hinted { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 8px; animation: hinted 1s ease-in-out infinite; }
+@keyframes hinted { 50% { outline-offset: 6px; } }
 .deck-view {
   display: flex;
   flex-direction: column;

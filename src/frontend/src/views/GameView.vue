@@ -20,14 +20,19 @@
         <Board :displayedTickets="displayedTickets" :onTicketsSelected="onTicketsChosen" :dataMap="dataMap"
         :isDisabled="isDisabled" :cards="ownCardsColor" :seizeRoute="seizeRoute" :isDrawing="isFirstCardDrawn"
         :takenRoutesP1="routesP1" :takenRoutesP2="routesP2" :tunnelAdditonalCards="additionalCardsOptions" :seizeTunnel="seizeTunnel"
-        :wagons="ownWagons" :tickets="ownTickets" :freshRoute="freshRoute" :glowRoutes="glowRoutes" />
+        :wagons="ownWagons" :tickets="ownTickets" :freshRoute="freshRoute" :glowRoutes="glowRoutes"
+        :hintRoute="hint ? hint.route : -1" :planRoutes="hint ? hint.plan : []" :focusTicket="focusTicket" />
+        <button v-if="hint && !isGameOver" class="hint-toast" type="button" @click="$emit('dismiss-hint')" title="Click to hide">
+          <span class="hint-label">Conductor</span>{{ hint.text }}
+        </button>
       </div>
       <div id="deck"><Deck :cards="faceUpCardsColor" :deckTicketsSize="ticketsCount"
         :deckCardsSize="deckSize" :deckDiscardSize="discardSize" :isDisabled="isDisabled"
-        :drawFirst="drawFirstCard" :drawSecond="drawSecondCard" :drawTickets="drawTickets" /></div>
+        :drawFirst="drawFirstCard" :drawSecond="drawSecondCard" :drawTickets="drawTickets" :hintSlot="hint ? hint.slot : -2" /></div>
     </div>
     <div class="bottom">
-      <div id="player-state"><PlayerState :tickets="ownDisplayedTickets" :cards="ownCardsColor" /></div>
+      <div id="player-state"><PlayerState :tickets="ownDisplayedTickets" :cards="ownCardsColor" :focused="focusTicket" @focus-ticket="focusTicket = $event"
+        :canHint="!isGameOver && updatedStateCount >= 3" @hint="askHint" /></div>
     </div>
     <div v-if="isGameOver && !dismissed" class="game-over" role="dialog" aria-modal="true" aria-labelledby="go-title">
       <div class="game-over-card panel">
@@ -100,6 +105,7 @@ import { toDataMap } from '@/maps/gameMap'
 
 export default {
   name: 'GameView',
+  emits: ['dismiss-hint'],
   components: {
     Chat,
     Board,
@@ -119,6 +125,7 @@ export default {
       freshRoute: -1,
       freshTimer: null,
       ticketTab: 0,
+      focusTicket: null,
       // route points of both players after each turn, for the chart on the result card
       timeline: JSON.parse(sessionStorage.getItem('timeline') || '[]')
     }
@@ -336,7 +343,7 @@ export default {
   props: ['sendRequest', 'inGame', 'messages', 'ownId', 'player1Name', 'player2Name', 'player1Picture', 'player2Picture', 'ticketsCount', 'currentPlayerId', 'lastPlayerId', 'faceUpCards',
     'deckSize', 'discardSize', 'ticketsCountP1', 'cardsCountP1', 'routesP1', 'ticketsCountP2', 'cardsCountP2', 'routesP2', 'ownTickets', 'ownCards',
     'ownRoutes', 'setupState', 'setupGameName', 'possibleTickets', 'onTicketsChosen', 'additionalCardsOptions', 'onCardsForTunnelChosen', 'updatedStateCount',
-    'isGameOver', 'generatedMap', 'winnerId', 'summary']
+    'isGameOver', 'generatedMap', 'winnerId', 'summary', 'hint', 'askHint']
 }
 </script>
 
@@ -464,12 +471,34 @@ export default {
 #player-state {
   width: 100%;
 }
+#board { position: relative; }
+.hint-toast {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 20;
+  max-width: min(440px, calc(100% - 24px));
+  padding: 9px 14px;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink);
+  background: #fff6d8;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 3px 3px 0 var(--amber);
+  cursor: pointer;
+  animation: drop .3s ease-out;
+}
+.hint-label { display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--signal-dark); }
 
 @media (max-width: 1200px) {
   .lobby-layout { grid-template-columns: minmax(0, 1fr); padding: 0 8px; }
   .lounge { display: none; }
   .game { padding: 0 4px 4px; gap: 4px; }
   .top { gap: 4px; }
+  .hint-toast { font-size: 11px; padding: 5px 8px; left: 6px; bottom: 6px; }
 }
 
 @media (max-width: 760px) {
@@ -481,6 +510,7 @@ export default {
   .ownturn #board { box-shadow: 3px 3px 0 var(--signal), 0 0 0 3px rgba(218, 41, 28, .18); }
   #deck { order: 3; flex: none; }
   .bottom { order: 4; flex: none; }
+  .hint-toast { position: static; display: block; box-sizing: border-box; width: calc(100% - 12px); max-width: none; margin: 6px; font-size: 13px; box-shadow: none; animation: none; }
   #chat { order: 5; flex: none; height: 240px; }
   .game-over-card { padding: 20px; }
   .game-over-card h2 { font-size: 32px; }
