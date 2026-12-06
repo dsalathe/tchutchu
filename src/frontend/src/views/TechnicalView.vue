@@ -115,6 +115,9 @@
                 It would also involve ensuring that the custom maps are balanced and meet the game's requirements.
                 Another possibility is to randomly generate a map by cropping actual areas (using, for example,
                 the Google Maps API) and using the isomorphic properties of a graph to generate a balanced map.
+              <br/>
+                <span class="shipped">Shipped</span> The <router-link class="link" to="/maps">map generator</router-link> turns any region into a balanced board,
+                from OpenStreetMap and Wikidata: it spreads towns, triangulates them, sizes routes to about 190 car slots, and draws tickets from shortest paths.
               </li>
               <li>
                 <strong>Leveraging the power of PWA:</strong> Progressive Web Apps (PWAs) allow users to natively install the web app on their phone or even on Windows.
@@ -123,6 +126,9 @@
               <li>
                 <strong>Designing an AI</strong>: Enable one-player mode by designing a powerful bot! Reinforcement learning-based ai, heuristically-based on
                 spanning trees for connecting cities and max-flow min-cut theorem for blocking efficiently the opponent... Your pick!
+              <br/>
+                <span class="shipped">Shipped</span> "Play the computer" in the lobby: a heuristic bot that plans the cheapest paths for its tickets (Dijkstra over unclaimed routes),
+                collects the colors those paths need, and detours around colors it lacks. Choose a relaxed or a sharp opponent.
               </li>
             </ul>
           </p>
@@ -568,5 +574,17 @@ img {
 .link:visited {
   color: black;
   text-decoration: none;
+}
+.shipped {
+  display: inline-block;
+  margin: 6px 6px 0 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #2e7d32;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 </style>
