@@ -29,6 +29,22 @@
     <div class="bottom">
       <div id="player-state"><PlayerState :tickets="ownDisplayedTickets" :cards="ownCardsColor" /></div>
     </div>
+    <div v-if="isGameOver && !dismissed" class="game-over" role="dialog" aria-modal="true" aria-labelledby="go-title">
+      <div class="game-over-card panel">
+        <p class="eyebrow">Terminus</p>
+        <h2 id="go-title">{{ resultTitle }}</h2>
+        <p class="go-line" v-if="resultLine">{{ resultLine }}</p>
+        <dl class="go-figures board">
+          <div><dt>Route points</dt><dd>{{ ownId === 0 ? player1Points : player2Points }}</dd></div>
+          <div><dt>Tickets done</dt><dd>{{ ticketsDone }} / {{ ownTickets.length }}</dd></div>
+          <div><dt>Wagons left</dt><dd>{{ ownWagons }}</dd></div>
+        </dl>
+        <div class="go-actions">
+          <button class="btn" @click="dismissed = true">See the board</button>
+          <button class="btn btn-primary" @click="playAgain">Play again</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -58,7 +74,8 @@ export default {
       metaAction: '',
       playAction: 'NOTHING',
       dataMsg: '',
-      isFirstCardDrawn: false
+      isFirstCardDrawn: false,
+      dismissed: false
     }
   },
   computed: {
@@ -113,11 +130,39 @@ export default {
     isDisabled () {
       return this.possibleTickets.length || this.ownId !== this.currentPlayerId || this.updatedStateCount < 3 || this.isGameOver
     },
+    resultTitle () {
+      if (this.winnerId === null || this.winnerId === undefined || this.winnerId < 0) return 'It\'s a draw!'
+      return this.winnerId === this.ownId ? 'You won!' : `${this.stripPictureFromName(this.winnerId === 0 ? this.player1Name : this.player2Name)} wins`
+    },
+    resultLine () {
+      const infos = this.messages.filter(m => m.messageId === 'RECEIVE_INFO').map(m => this.buildInfoMessage(m).content)
+      return infos.slice(-1)[0] || ''
+    },
     isOtherTurn () {
       return this.ownId !== this.currentPlayerId
     },
+    ownRouteIndices () {
+      return this.ownId === 0 ? this.routesP1 : this.routesP2
+    },
+    /** Union-find over the stations joined by my own routes. */
+    ownComponents () {
+      const parent = {}
+      const find = x => { while (parent[x] !== undefined && parent[x] !== x) x = parent[x]; return x }
+      this.ownRouteIndices.forEach(i => {
+        const r = this.dataMap.routes[i]
+        if (r.from === undefined) return
+        const a = find(r.from)
+        const b = find(r.to)
+        parent[a] = a
+        if (a !== b) parent[b] = a
+      })
+      return find
+    },
     ownDisplayedTickets () {
-      return this.ownTickets.map(t => ({ id: t, display: this.displayTicket(t) }))
+      return this.ownTickets.map(t => ({ id: t, display: this.displayTicket(t), done: this.isTicketDone(t) }))
+    },
+    ticketsDone () {
+      return this.ownDisplayedTickets.filter(t => t.done).length
     },
     displayedTickets () {
       return this.possibleTickets.map(t => ({ id: t, display: this.displayTicket(t) }))
@@ -160,6 +205,15 @@ export default {
     drawTickets () {
       this.sendRequest('PLAY', 'PLAY_TURN', 'ASK_MORE_TICKETS')
     },
+    isTicketDone (ticket) {
+      const t = this.dataMap.tickets[ticket]
+      const find = this.ownComponents
+      return t.from.some(f => t.to.some(to => find(f.id) === find(to.id)))
+    },
+    playAgain () {
+      sessionStorage.clear()
+      window.location.href = '/'
+    },
     displayTicket (ticket) {
       const ticketData = this.dataMap.tickets[ticket]
       if (ticketData.to.length > 1) {
@@ -180,7 +234,7 @@ export default {
   props: ['sendRequest', 'inGame', 'messages', 'ownId', 'player1Name', 'player2Name', 'player1Picture', 'player2Picture', 'ticketsCount', 'currentPlayerId', 'lastPlayerId', 'faceUpCards',
     'deckSize', 'discardSize', 'ticketsCountP1', 'cardsCountP1', 'routesP1', 'ticketsCountP2', 'cardsCountP2', 'routesP2', 'ownTickets', 'ownCards',
     'ownRoutes', 'setupState', 'setupGameName', 'possibleTickets', 'onTicketsChosen', 'additionalCardsOptions', 'onCardsForTunnelChosen', 'updatedStateCount',
-    'isGameOver', 'generatedMap', 'canPlayBot']
+    'isGameOver', 'generatedMap', 'winnerId']
 }
 </script>
 
@@ -254,6 +308,32 @@ export default {
 #deck {
   flex: 1 0 50px;
 }
+
+.game-over {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  background: rgba(29, 27, 24, .45);
+  backdrop-filter: blur(2px);
+  animation: fade .3s ease-out;
+}
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.game-over-card {
+  width: min(520px, 92vw);
+  padding: 26px 28px;
+  text-align: left;
+  animation: drop .45s cubic-bezier(.2, 1.4, .4, 1);
+}
+@keyframes drop { from { transform: translateY(-30px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.game-over-card h2 { font-size: 42px; margin: 4px 0 8px; }
+.go-line { color: var(--ink-2); margin: 0 0 16px; }
+.go-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 12px; margin: 0 0 20px; }
+.go-figures div { text-align: center; }
+.go-figures dt { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #9fa9a8; }
+.go-figures dd { margin: 4px 0 0; font-size: 24px; font-weight: 600; color: var(--amber); }
+.go-actions { display: flex; justify-content: flex-end; gap: 12px; }
 
 #player-state {
   width: 100%;

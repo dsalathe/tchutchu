@@ -7,6 +7,8 @@ export function toDataMap (map) {
     stations: map.stations.map(s => ({ id: s.id, name: s.name })),
     routes: map.routes.map(r => ({
       id: r.id,
+      from: r.from,
+      to: r.to,
       length: r.length,
       level: r.tunnel ? 'UNDERGROUND' : 'OVERGROUND',
       color: r.color

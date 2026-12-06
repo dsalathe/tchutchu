@@ -209,528 +209,704 @@
     "routes" : [
         {
             "id": "AT1_STG_1",
+            "from": 39,
+            "to": 27,
             "length": 4,
             "level": "UNDERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "AT2_VAD_1",
+            "from": 40,
+            "to": 28,
             "length": 1,
             "level": "UNDERGROUND",
             "color": "RED"
         },
         {
             "id": "BAD_BAL_1",
+            "from": 0,
+            "to": 1,
             "length": 3,
             "level": "UNDERGROUND",
             "color": "RED"
         },
         {
             "id": "BAD_OLT_1",
+            "from": 0,
+            "to": 20,
             "length": 2,
             "level": "OVERGROUND",
             "color": "VIOLET"
         },
         {
             "id": "BAD_ZUR_1",
+            "from": 0,
+            "to": 33,
             "length": 1,
             "level": "OVERGROUND",
             "color": "YELLOW"
         },
         {
             "id": "BAL_DE1_1",
+            "from": 1,
+            "to": 34,
             "length": 1,
             "level": "UNDERGROUND",
             "color": "BLUE"
         },
         {
             "id": "BAL_DEL_1",
+            "from": 1,
+            "to": 8,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "YELLOW"
         },
         {
             "id": "BAL_OLT_1",
+            "from": 1,
+            "to": 20,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "ORANGE"
         },
         {
             "id": "BEL_LOC_1",
+            "from": 2,
+            "to": 15,
             "length": 1,
             "level": "UNDERGROUND",
             "color": "BLACK"
         },
         {
             "id": "BEL_LUG_1",
+            "from": 2,
+            "to": 17,
             "length": 1,
             "level": "UNDERGROUND",
             "color": "RED"
         },
         {
             "id": "BEL_LUG_2",
+            "from": 2,
+            "to": 17,
             "length": 1,
             "level": "UNDERGROUND",
             "color": "YELLOW"
         },
         {
             "id": "BEL_WAS_1",
+            "from": 2,
+            "to": 29,
             "length": 4,
             "level": "UNDERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "BEL_WAS_2",
+            "from": 2,
+            "to": 29,
             "length": 4,
             "level": "UNDERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "BER_FRI_1",
+            "from": 3,
+            "to": 9,
             "length": 1,
             "level": "OVERGROUND",
             "color": "ORANGE"
         },
         {
             "id": "BER_FRI_2",
+            "from": 3,
+            "to": 9,
             "length": 1,
             "level": "OVERGROUND",
             "color": "YELLOW"
         },
         {
             "id": "BER_INT_1",
+            "from": 3,
+            "to": 11,
             "length": 3,
             "level": "OVERGROUND",
             "color": "BLUE"
         },
         {
             "id": "BER_LUC_1",
+            "from": 3,
+            "to": 16,
             "length": 4,
             "level": "OVERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "BER_LUC_2",
+            "from": 3,
+            "to": 16,
             "length": 4,
             "level": "OVERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "BER_NEU_1",
+            "from": 3,
+            "to": 19,
             "length": 2,
             "level": "OVERGROUND",
             "color": "RED"
         },
         {
             "id": "BER_SOL_1",
+            "from": 3,
+            "to": 26,
             "length": 2,
             "level": "OVERGROUND",
             "color": "BLACK"
         },
         {
             "id": "BRI_INT_1",
+            "from": 4,
+            "to": 11,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "WHITE"
         },
         {
             "id": "BRI_IT5_1",
+            "from": 4,
+            "to": 46,
             "length": 3,
             "level": "UNDERGROUND",
             "color": "GREEN"
         },
         {
             "id": "BRI_LOC_1",
+            "from": 4,
+            "to": 15,
             "length": 6,
             "level": "UNDERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "BRI_SIO_1",
+            "from": 4,
+            "to": 25,
             "length": 3,
             "level": "UNDERGROUND",
             "color": "BLACK"
         },
         {
             "id": "BRI_WAS_1",
+            "from": 4,
+            "to": 29,
             "length": 4,
             "level": "UNDERGROUND",
             "color": "RED"
         },
         {
             "id": "BRU_COI_1",
+            "from": 5,
+            "to": 6,
             "length": 5,
             "level": "UNDERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "BRU_DAV_1",
+            "from": 5,
+            "to": 7,
             "length": 4,
             "level": "UNDERGROUND",
             "color": "BLUE"
         },
         {
             "id": "BRU_IT2_1",
+            "from": 5,
+            "to": 43,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "GREEN"
         },
         {
             "id": "COI_DAV_1",
+            "from": 6,
+            "to": 7,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "VIOLET"
         },
         {
             "id": "COI_SAR_1",
+            "from": 6,
+            "to": 22,
             "length": 1,
             "level": "UNDERGROUND",
             "color": "WHITE"
         },
         {
             "id": "COI_WAS_1",
+            "from": 6,
+            "to": 29,
             "length": 5,
             "level": "UNDERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "DAV_AT3_1",
+            "from": 7,
+            "to": 41,
             "length": 3,
             "level": "UNDERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "DAV_IT1_1",
+            "from": 7,
+            "to": 42,
             "length": 3,
             "level": "UNDERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "DAV_SAR_1",
+            "from": 7,
+            "to": 22,
             "length": 3,
             "level": "UNDERGROUND",
             "color": "BLACK"
         },
         {
             "id": "DE2_SCE_1",
+            "from": 35,
+            "to": 23,
             "length": 1,
             "level": "OVERGROUND",
             "color": "YELLOW"
         },
         {
             "id": "DE3_KRE_1",
+            "from": 36,
+            "to": 12,
             "length": 1,
             "level": "OVERGROUND",
             "color": "ORANGE"
         },
         {
             "id": "DE4_KRE_1",
+            "from": 37,
+            "to": 12,
             "length": 1,
             "level": "OVERGROUND",
             "color": "WHITE"
         },
         {
             "id": "DE5_STG_1",
+            "from": 38,
+            "to": 27,
             "length": 2,
             "level": "OVERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "DEL_FR4_1",
+            "from": 8,
+            "to": 50,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "BLACK"
         },
         {
             "id": "DEL_LCF_1",
+            "from": 8,
+            "to": 14,
             "length": 3,
             "level": "UNDERGROUND",
             "color": "WHITE"
         },
         {
             "id": "DEL_SOL_1",
+            "from": 8,
+            "to": 26,
             "length": 1,
             "level": "UNDERGROUND",
             "color": "VIOLET"
         },
         {
             "id": "FR1_MAR_1",
+            "from": 47,
+            "to": 18,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "FR2_GEN_1",
+            "from": 48,
+            "to": 10,
             "length": 1,
             "level": "OVERGROUND",
             "color": "YELLOW"
         },
         {
             "id": "FR3_LCF_1",
+            "from": 49,
+            "to": 14,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "GREEN"
         },
         {
             "id": "FRI_LAU_1",
+            "from": 9,
+            "to": 13,
             "length": 3,
             "level": "OVERGROUND",
             "color": "RED"
         },
         {
             "id": "FRI_LAU_2",
+            "from": 9,
+            "to": 13,
             "length": 3,
             "level": "OVERGROUND",
             "color": "VIOLET"
         },
         {
             "id": "GEN_LAU_1",
+            "from": 10,
+            "to": 13,
             "length": 4,
             "level": "OVERGROUND",
             "color": "BLUE"
         },
         {
             "id": "GEN_LAU_2",
+            "from": 10,
+            "to": 13,
             "length": 4,
             "level": "OVERGROUND",
             "color": "WHITE"
         },
         {
             "id": "GEN_YVE_1",
+            "from": 10,
+            "to": 31,
             "length": 6,
             "level": "OVERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "INT_LUC_1",
+            "from": 11,
+            "to": 16,
             "length": 4,
             "level": "OVERGROUND",
             "color": "VIOLET"
         },
         {
             "id": "IT3_LUG_1",
+            "from": 44,
+            "to": 17,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "WHITE"
         },
         {
             "id": "IT4_LOC_1",
+            "from": 45,
+            "to": 15,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "ORANGE"
         },
         {
             "id": "KRE_SCE_1",
+            "from": 12,
+            "to": 23,
             "length": 3,
             "level": "OVERGROUND",
             "color": "VIOLET"
         },
         {
             "id": "KRE_STG_1",
+            "from": 12,
+            "to": 27,
             "length": 1,
             "level": "OVERGROUND",
             "color": "GREEN"
         },
         {
             "id": "KRE_WIN_1",
+            "from": 12,
+            "to": 30,
             "length": 2,
             "level": "OVERGROUND",
             "color": "YELLOW"
         },
         {
             "id": "LAU_MAR_1",
+            "from": 13,
+            "to": 18,
             "length": 4,
             "level": "UNDERGROUND",
             "color": "ORANGE"
         },
         {
             "id": "LAU_NEU_1",
+            "from": 13,
+            "to": 19,
             "length": 4,
             "level": "OVERGROUND",
             "color": "NEUTRAL"
         },
         {
             "id": "LCF_NEU_1",
+            "from": 14,
+            "to": 19,
             "length": 1,
             "level": "UNDERGROUND",
             "color": "ORANGE"
         },
         {
             "id": "LCF_YVE_1",
+            "from": 14,
+            "to": 31,
             "length": 3,
             "level": "UNDERGROUND",
             "color": "YELLOW"
         },
         {
             "id": "LOC_LUG_1",
+            "from": 15,
+            "to": 17,
             "length": 1,
             "level": "UNDERGROUND",
             "color": "VIOLET"
         },
         {
             "id": "LUC_OLT_1",
+            "from": 16,
+            "to": 20,
             "length": 3,
             "level": "OVERGROUND",
             "color": "GREEN"
         },
         {
             "id": "LUC_SCZ_1",
+            "from": 16,
+            "to": 24,
             "length": 1,
             "level": "OVERGROUND",
             "color": "BLUE"
         },
         {
             "id": "LUC_ZOU_1",
+            "from": 16,
+            "to": 32,
             "length": 1,
             "level": "OVERGROUND",
             "color": "ORANGE"
         },
         {
             "id": "LUC_ZOU_2",
+            "from": 16,
+            "to": 32,
             "length": 1,
             "level": "OVERGROUND",
             "color": "YELLOW"
         },
         {
             "id": "MAR_SIO_1",
+            "from": 18,
+            "to": 25,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "GREEN"
         },
         {
             "id": "NEU_SOL_1",
+            "from": 19,
+            "to": 26,
             "length": 4,
             "level": "OVERGROUND",
             "color": "GREEN"
         },
         {
             "id": "NEU_YVE_1",
+            "from": 19,
+            "to": 31,
             "length": 2,
             "level": "OVERGROUND",
             "color": "BLACK"
         },
         {
             "id": "OLT_SOL_1",
+            "from": 20,
+            "to": 26,
             "length": 1,
             "level": "OVERGROUND",
             "color": "BLUE"
         },
         {
             "id": "OLT_ZUR_1",
+            "from": 20,
+            "to": 33,
             "length": 3,
             "level": "OVERGROUND",
             "color": "WHITE"
         },
         {
             "id": "PFA_SAR_1",
+            "from": 21,
+            "to": 22,
             "length": 3,
             "level": "UNDERGROUND",
             "color": "YELLOW"
         },
         {
             "id": "PFA_SCZ_1",
+            "from": 21,
+            "to": 24,
             "length": 1,
             "level": "OVERGROUND",
             "color": "VIOLET"
         },
         {
             "id": "PFA_STG_1",
+            "from": 21,
+            "to": 27,
             "length": 3,
             "level": "OVERGROUND",
             "color": "ORANGE"
         },
         {
             "id": "PFA_ZUR_1",
+            "from": 21,
+            "to": 33,
             "length": 2,
             "level": "OVERGROUND",
             "color": "BLUE"
         },
         {
             "id": "SAR_VAD_1",
+            "from": 22,
+            "to": 28,
             "length": 1,
             "level": "UNDERGROUND",
             "color": "ORANGE"
         },
         {
             "id": "SCE_WIN_1",
+            "from": 23,
+            "to": 30,
             "length": 1,
             "level": "OVERGROUND",
             "color": "BLACK"
         },
         {
             "id": "SCE_WIN_2",
+            "from": 23,
+            "to": 30,
             "length": 1,
             "level": "OVERGROUND",
             "color": "WHITE"
         },
         {
             "id": "SCE_ZUR_1",
+            "from": 23,
+            "to": 33,
             "length": 3,
             "level": "OVERGROUND",
             "color": "ORANGE"
         },
         {
             "id": "SCZ_WAS_1",
+            "from": 24,
+            "to": 29,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "GREEN"
         },
         {
             "id": "SCZ_WAS_2",
+            "from": 24,
+            "to": 29,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "YELLOW"
         },
         {
             "id": "SCZ_ZOU_1",
+            "from": 24,
+            "to": 32,
             "length": 1,
             "level": "OVERGROUND",
             "color": "BLACK"
         },
         {
             "id": "SCZ_ZOU_2",
+            "from": 24,
+            "to": 32,
             "length": 1,
             "level": "OVERGROUND",
             "color": "WHITE"
         },
         {
             "id": "STG_VAD_1",
+            "from": 27,
+            "to": 28,
             "length": 2,
             "level": "UNDERGROUND",
             "color": "BLUE"
         },
         {
             "id": "STG_WIN_1",
+            "from": 27,
+            "to": 30,
             "length": 3,
             "level": "OVERGROUND",
             "color": "RED"
         },
         {
             "id": "STG_ZUR_1",
+            "from": 27,
+            "to": 33,
             "length": 4,
             "level": "OVERGROUND",
             "color": "BLACK"
         },
         {
             "id": "WIN_ZUR_1",
+            "from": 30,
+            "to": 33,
             "length": 1,
             "level": "OVERGROUND",
             "color": "BLUE"
         },
         {
             "id": "WIN_ZUR_2",
+            "from": 30,
+            "to": 33,
             "length": 1,
             "level": "OVERGROUND",
             "color": "VIOLET"
         },
         {
             "id": "ZOU_ZUR_1",
+            "from": 32,
+            "to": 33,
             "length": 1,
             "level": "OVERGROUND",
             "color": "GREEN"
         },
         {
             "id": "ZOU_ZUR_2",
+            "from": 32,
+            "to": 33,
             "length": 1,
             "level": "OVERGROUND",
             "color": "RED"

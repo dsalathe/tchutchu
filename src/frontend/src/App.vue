@@ -65,7 +65,8 @@
     :onCardsForTunnelChosen="onCardsForTunnelChosen"
     :updatedStateCount="updatedState"
     :isGameOver="isGameOver"
-    :generatedMap="generatedMap" />
+    :generatedMap="generatedMap"
+    :winnerId="winnerId" />
   <footer class="site-footer">
     <span>TchuTchu is a non-profit, open-source railway board game, first built as a learning project on the EPFL CS-108 <em>tCHu</em> course material.</span>
     <span>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://www.wikidata.org">Wikidata</a> · <a href="https://github.com/dsalathe/tchutchu">Source on GitHub</a></span>
@@ -145,7 +146,8 @@ export default {
       generatedMap: this.retrieve('generatedMap', null),
       // turn tracking
       updatedState: this.retrieve('updatedState', 0),
-      isGameOver: this.retrieve('isGameOver', false)
+      isGameOver: this.retrieve('isGameOver', false),
+      winnerId: this.retrieve('winnerId', null)
     }
   },
   methods: {
@@ -243,15 +245,11 @@ export default {
             this.additionalCardsOptions = this.persist('additionalCardsOptions', msg.data.split(';').map(l => l.split(',').map(e => parseInt(e))))
           } else if (msg.messageId === 'CONGRATULATE') {
             this.isGameOver = true
+            this.winnerId = msg.data === '' ? -1 : parseInt(msg.data)
             sessionStorage.clear()
-            if (parseInt(msg.data) === this.ownId) {
+            if (this.winnerId === this.ownId) {
               const confetti = new JSConfetti()
-              confetti.addConfetti()
-              setTimeout(() => confetti.addConfetti(), 100)
-              setTimeout(() => confetti.addConfetti(), 200)
-              setTimeout(() => confetti.addConfetti(), 300)
-              setInterval(() => confetti.addConfetti(), 2000)
-              setInterval(() => confetti.addConfetti(), 3000)
+              ;[0, 150, 300, 1800, 3600].forEach(t => setTimeout(() => confetti.addConfetti(), t))
             }
           } else if (msg.messageId === 'RECONNECT') {
             sessionStorage.clear()
