@@ -23,6 +23,14 @@ class BotBrain(map: GameMap):
     case AskTickets
     case AdditionalCards(cards: SortedBag[Card])
 
+  /** Extra path cost per card the hand still lacks for a route: a mild nudge in normal planning... */
+  private val MissingCardCost = 0.3
+  /** ...and a strong one once the hand is big, to find a detour it can pay for now. */
+  private val DetourCost = 3.0
+  /** Hand sizes from which the bot detours, then claims routes next to its network, then claims anything. */
+  private val HandPressure = 18
+  private val HandPanic = HandPressure + 6
+
   private val stationCount = map.stations.map(_.id).maxOption.getOrElse(0) + 1
 
   /** What this player sees: own state, routes owned by the rival, and the public card state. */
@@ -47,7 +55,7 @@ class BotBrain(map: GameMap):
     ticket.trips.exists(t => p.connected(t.from, t.to))
 
   /** Cheapest path between two stations: own routes are free, rival routes are blocked. Returns the unclaimed routes on it. */
-  def cheapestPath(from: Station, to: Station, ownRoutes: Set[Route], claimed: Set[Route]): Option[(Double, List[Route])] =
+  def cheapestPath(from: Station, to: Station, ownRoutes: Set[Route], claimed: Set[Route], extra: Route => Double = _ => 0.0): Option[(Double, List[Route])] =
     val dist = Array.fill(stationCount)(Double.PositiveInfinity)
     val via = Array.fill[Option[Route]](stationCount)(None)
     val done = Array.fill(stationCount)(false)
@@ -64,7 +72,7 @@ class BotBrain(map: GameMap):
           val cost =
             if ownRoutes.contains(r) then 0.0
             else if claimed.contains(r) then Double.PositiveInfinity
-            else r.length + (if r.level == Route.Level.UNDERGROUND then 0.6 else 0.0)
+            else r.length + (if r.level == Route.Level.UNDERGROUND then 0.6 else 0.0) + extra(r)
           if dist(u) + cost < dist(v) then
             dist(v) = dist(u) + cost
             via(v) = Some(r)
@@ -79,16 +87,26 @@ class BotBrain(map: GameMap):
       Some((dist(to.id), path))
 
   /** Best trip of a ticket to aim for: highest points per remaining car. */
-  private def ticketPlan(ticket: Ticket, v: View): Option[(Int, List[Route])] =
-    ticket.trips.flatMap(t => cheapestPath(t.from, t.to, v.ownRoutes, v.claimed).map(p => (t.points, p)))
+  private def ticketPlan(ticket: Ticket, v: View, extra: Route => Double = _ => 0.0): Option[(Int, List[Route])] =
+    ticket.trips.flatMap(t => cheapestPath(t.from, t.to, v.ownRoutes, v.claimed, extra).map(p => (t.points, p)))
       .sortBy { case (pts, (cost, _)) => -(pts / (cost + 1.0)) }
       .headOption.map { case (pts, (_, routes)) => (pts, routes) }
 
-  /** Unclaimed routes on the planned paths of all open tickets. */
-  def plan(v: View): List[Route] =
+  /** Cards still missing to claim a route with the current hand (best color for gray routes). */
+  def missing(r: Route, v: View): Int =
+    val locos = if r.level == Route.Level.UNDERGROUND then v.own.cards.countOf(Card.LOCOMOTIVE) else 0
+    val colors = r.color.map(List(_)).getOrElse(Color.ALL)
+    colors.map(c => math.max(0, r.length - v.own.cards.countOf(Card.of(c)) - locos)).min
+
+  /**
+   * Unclaimed routes on the planned paths of all open tickets. Routes the hand can't pay for yet
+   * cost a little more, so the bot goes around a color it lacks instead of waiting for it.
+   */
+  def plan(v: View, missingCost: Double = MissingCardCost): List[Route] =
+    val extra = (r: Route) => missingCost * missing(r, v)
     v.own.tickets.toList.asScala.toList
       .filterNot(isDone(_, v.ownRoutes))
-      .flatMap(t => ticketPlan(t, v).map(_._2).getOrElse(Nil))
+      .flatMap(t => ticketPlan(t, v, extra).map(_._2).getOrElse(Nil))
       .distinct
 
   // ---------- tickets ----------
@@ -127,6 +145,22 @@ class BotBrain(map: GameMap):
     if v.endgame && anywhere.nonEmpty then
       val r = anywhere.filter(_.length <= v.own.carCount).maxBy(r => (r.length, r.level == Route.Level.OVERGROUND))
       return Move.Claim(r, cheapestCards(r, v, target))
+
+    // Don't sit on a big hand: cards only score once they are on the board.
+    val hand = v.own.cards.size
+    if hand >= HandPressure then
+      // Replan around the colors the hand lacks, and build what it can pay for now.
+      val detour = claimable(plan(v, DetourCost)).toList
+      if detour.nonEmpty then
+        val r = detour.maxBy(r => (r.length, r.level == Route.Level.OVERGROUND))
+        return Move.Claim(r, cheapestCards(r, v, target))
+    if hand >= HandPanic && anywhere.nonEmpty then
+      val planStations = (target ++ v.ownRoutes).flatMap(r => List(r.station1.id, r.station2.id)).toSet
+      def useful(r: Route) = planStations.contains(r.station1.id) || planStations.contains(r.station2.id)
+      val pool = anywhere.filter(r => r.length <= v.own.carCount && (useful(r) || hand >= HandPanic + 4))
+      if pool.nonEmpty then
+        val r = pool.maxBy(r => (useful(r), r.length, r.level == Route.Level.OVERGROUND))
+        return Move.Claim(r, cheapestCards(r, v, target))
 
     if openTickets == 0 && v.ticketsLeft >= 3 && v.own.carCount >= 14 then return Move.AskTickets
 
