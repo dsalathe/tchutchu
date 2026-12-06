@@ -22,7 +22,7 @@ module.exports = defineConfig({
     manifestOptions: {
       name: 'TchuTchu',
       short_name: 'TchuTchu',
-      description: 'A multiplayer train board game inspired by Ticket to Ride. Build routes across Switzerland and compete with friends!',
+      description: 'A multiplayer railway board game. Build routes across Switzerland and compete with friends!',
       id: '/',
       start_url: '.',
       scope: '/',
