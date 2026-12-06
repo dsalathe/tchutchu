@@ -7,7 +7,7 @@
         </span>
         <span v-else :id="'dotp'+ (i+1)" class="dot">{{ initial(player.name) }}</span>
         <span class="player-name">
-          <strong>{{ limit(player.name, 12) }}</strong>
+          <strong>{{ limit(player.name, 18) }}</strong>
           <small>{{ ownId === i ? 'you' : 'rival' }}<template v-if="isPlaying(i)"> · playing</template></small>
         </span>
       </div>
@@ -43,11 +43,7 @@ export default {
       return (name || '?').trim().charAt(0).toUpperCase()
     },
     limit (text, maxChars) {
-      if (text.length <= maxChars) {
-        return text
-      }
-      const firstWord = text.split(' ')[0]
-      return firstWord.length > maxChars ? firstWord.substring(0, maxChars - 1) + '.' : firstWord
+      return text.length <= maxChars ? text : text.substring(0, maxChars - 1) + '…'
     },
     shouldShowAvatar (playerIndex) {
       // Show avatar if the player has a picture (received from server)
