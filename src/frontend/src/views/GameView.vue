@@ -39,6 +39,13 @@
           <div><dt>Tickets done</dt><dd>{{ ticketsDone }} / {{ ownTickets.length }}</dd></div>
           <div><dt>Wagons left</dt><dd>{{ ownWagons }}</dd></div>
         </dl>
+        <ul class="go-tickets" v-if="ticketResults.length">
+          <li v-for="t in ticketResults" :key="t.id" :class="{ done: t.done }">
+            <span class="mark" aria-hidden="true">{{ t.done ? '✓' : '✗' }}</span>
+            <span class="what">{{ t.label }}</span>
+            <span class="pts">{{ t.points > 0 ? '+' : '' }}{{ t.points }}</span>
+          </li>
+        </ul>
         <div class="go-actions">
           <button class="btn" @click="dismissed = true">See the board</button>
           <button class="btn btn-primary" @click="playAgain">Play again</button>
@@ -165,6 +172,19 @@ export default {
     },
     ownDisplayedTickets () {
       return this.ownTickets.map(t => ({ id: t, display: this.displayTicket(t), done: this.isTicketDone(t) }))
+    },
+    /** Own tickets with what they scored: the best connected destination, or minus the cheapest one. */
+    ticketResults () {
+      const find = this.ownComponents
+      return this.ownTickets.map(id => {
+        const t = this.dataMap.tickets[id]
+        const dests = t.to.slice(0, t.points.length).map((to, i) => ({ to, pts: t.points[i] }))
+        const reached = dests.filter(d => t.from.some(f => find(f.id) === find(d.to.id)))
+        const done = reached.length > 0
+        const best = done ? reached.reduce((a, b) => (b.pts > a.pts ? b : a)) : null
+        const label = t.from[0].name + ' → ' + (done ? best.to.name : dests.length > 1 ? dests.map(d => d.to.name).join(' / ') : dests[0].to.name)
+        return { id, done, label, points: done ? best.pts : -Math.min(...dests.map(d => d.pts)) }
+      }).sort((a, b) => b.points - a.points)
     },
     ticketsDone () {
       return this.ownDisplayedTickets.filter(t => t.done).length
@@ -356,6 +376,11 @@ export default {
 .go-figures dt { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #9fa9a8; }
 .go-figures dd { margin: 4px 0 0; font-size: 24px; font-weight: 600; color: var(--amber); }
 .go-actions { display: flex; justify-content: flex-end; gap: 12px; }
+.go-tickets { list-style: none; margin: -8px 0 18px; padding: 0; max-height: 180px; overflow-y: auto; font-family: var(--font-mono); font-size: 13px; }
+.go-tickets li { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 6px; padding: 5px 2px; border-bottom: 1px dashed var(--line); }
+.go-tickets .mark { color: var(--signal); font-weight: 600; }
+.go-tickets .pts { color: var(--signal); font-weight: 600; }
+.go-tickets li.done .mark, .go-tickets li.done .pts { color: #2e7d32; }
 
 #player-state {
   width: 100%;
