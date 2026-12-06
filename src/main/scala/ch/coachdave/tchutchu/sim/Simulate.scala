@@ -66,7 +66,7 @@ object Simulate:
     """Usage: make sim ARGS="[options]"
       |  --map <id|classic|all>   board: classic, a curated map id (see src/main/resources/maps/index.txt) or all (default)
       |  --games <n>              games per board (default 40)
-      |  --p1 <level> --p2 <level>  relaxed | sharp (default sharp vs sharp)
+      |  --p1 <level> --p2 <level>  relaxed | sharp | expert (default sharp vs sharp)
       |  --seed <n>               seed of the random generator (default 1); same seed, same games
       |  --routes                 list the least and most used routes
       |  --tickets                list the hardest and easiest tickets

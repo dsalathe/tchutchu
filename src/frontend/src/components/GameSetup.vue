@@ -131,7 +131,8 @@ export default {
       botLevel: 'relaxed',
       levels: [
         { id: 'relaxed', name: 'Relaxed', sub: 'Keeps few tickets, plays loosely' },
-        { id: 'sharp', name: 'Sharp', sub: 'Plans every route, takes more tickets' }
+        { id: 'sharp', name: 'Sharp', sub: 'Plans every route, takes more tickets' },
+        { id: 'expert', name: 'Expert', sub: 'Secures key routes first, wastes nothing' }
       ],
       chosenMode: '',
       name: '',

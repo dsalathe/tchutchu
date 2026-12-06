@@ -77,3 +77,13 @@ class BotPlayerTest extends AnyFunSuite:
       val scores = PlayerId.ALL.map(id => r.finalState.playerState(id).get.finalPoints)
       info(s"sharp ${scores(0)} vs relaxed ${scores(1)}")
   }
+
+  test("an expert bot finishes games and wins more often than not against a sharp one") {
+    scala.util.Random.setSeed(7)
+    val games = 60
+    val results = (1 to games).map(_ => playOut(GameMap.swiss, level1 = BotLevel.Expert, level2 = BotLevel.Sharp))
+    assert(results.forall(r => r.finalState.isOver && r.fallbacks <= 2))
+    val diffs = results.map(r => r.finalState.playerState(PlayerId.PLAYER_1).get.finalPoints - r.finalState.playerState(PlayerId.PLAYER_2).get.finalPoints)
+    info(f"expert minus sharp over $games games: ${diffs.sum.toDouble / games}%.1f points on average, ahead in ${diffs.count(_ > 0)} games")
+    assert(diffs.sum > 0, "expert should outscore sharp on average")
+  }

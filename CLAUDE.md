@@ -55,6 +55,14 @@ that were finished (below ~60% the board is too tight or tickets too long); rout
 `fairness` (0-100) folds win split and first-player edge into one number for comparing boards. Use it before and after any
 change to `BotBrain`, `MapGenerator` or the scoring constants, and quote the numbers in the PR.
 
+### Tuning the computer
+
+Three levels: `Relaxed`, `Sharp`, `Expert` (`ai/BotBrain`). Expert's knobs can be overridden per run without recompiling:
+`MAVEN_OPTS="-Dbot.budget=0.6 -Dbot.overload=4" make sim ARGS="--games 300 --p1 expert --p2 sharp"`
+(`routeCost`, `detourCap`, `ticketCars`, `budget`, `overload`, and `sharpBudget`, `sharpOverload` for Sharp). 300 games per
+board gives about ±3 points on a win rate, so compare averages over all boards before believing a difference. The ladder
+to keep: Sharp wins about 59% against Relaxed, Expert about 58% against Sharp and 68% against Relaxed; a stronger or weaker level belongs in a new `BotLevel`, not in a silent change to an existing one.
+
 ## Architecture
 
 **Communication Flow:**
