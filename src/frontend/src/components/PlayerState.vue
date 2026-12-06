@@ -4,7 +4,7 @@
     <div class="tickets-head"><span>Your tickets · {{ doneCount }}/{{ tickets.length }} done</span><span>pts</span></div>
     <div v-for="t in parsedTickets" :key="t.id" class="ticket" :class="{ done: t.done }" :title="t.done ? 'Connected!' : 'Not connected yet'">
       <span v-if="t.from" class="route-name"><span class="check">{{ t.done ? '✓' : '·' }}</span>{{ t.from }} <span class="arrow">→</span> {{ t.to }}</span>
-      <span v-else class="route-name">{{ t.display }}</span>
+      <span v-else class="route-name"><span class="check">{{ t.done ? '✓' : '·' }}</span>{{ t.display }}</span>
       <span v-if="t.points" class="pts">{{ t.points }}</span>
     </div>
     <p v-if="!tickets.length" class="empty">No tickets yet</p>
