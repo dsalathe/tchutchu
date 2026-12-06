@@ -58,6 +58,8 @@ case class RemotePlayerProxyWS(messagingTemplate : SimpMessagingTemplate, userna
 
   override def congratulate(winner: Option[PlayerId]): Unit = sendMessage(MessageId.CONGRATULATE, playerId.serialize(winner))
 
+  override def showSummary(json: String): Unit = sendMessage(MessageId.SUMMARY, json)
+
   override def withNewChannel(channelId: String): Player = RemotePlayerProxyWS(messagingTemplate, channelId, info, serdes)
 
   private def correctDoubledTickets(tickets: String): String =

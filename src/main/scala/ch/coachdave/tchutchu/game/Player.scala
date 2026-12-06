@@ -35,6 +35,9 @@ trait Player:
   def sendChatMessage(msg: String): Unit
 
   def congratulate(winner: Option[PlayerId]): Unit
+
+  /** The final scoreboard of both players as JSON (see [[GameSummary]]), sent just before [[congratulate]]. */
+  def showSummary(json: String): Unit = ()
   
   def withNewChannel(channelId: String): Player
 

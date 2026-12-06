@@ -123,6 +123,10 @@ class GameState private(tickets: Deck[Ticket], cardState: CardState, currentPlay
     new GameState(tickets, cardState, currentPlayerId, players.updated(playerId, players(playerId).withNewChannel(channelId)),
       playerStates, lastPlayer, nextExpectedAction, claimedRoute, initialClaimCards, suggestedTickets)
 
+  /** The same game with other players attached to the seats (spectator wrappers, test doubles). */
+  def withUpdatedPlayers(newPlayers: Map[PlayerId, Player]): GameState =
+    new GameState(tickets, cardState, currentPlayerId, newPlayers, playerStates, lastPlayer, nextExpectedAction, claimedRoute, initialClaimCards, suggestedTickets)
+
   def forNextTurn: GameState =
     if nextExpectedAction == PLAY_TURN || nextExpectedAction == ADDITIONAL_CARDS_CHOSEN then
       new GameState(tickets, cardState, currentPlayerId.next, players, playerStates, if lastTurnBegins then Some(currentPlayerId) else lastPlayer, nextExpectedAction)

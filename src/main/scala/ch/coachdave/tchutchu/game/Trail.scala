@@ -6,6 +6,8 @@ class Trail private (l: Int, s1: Option[Station], s2: Option[Station], trail: Li
   val length: Int = l
   val station1: Option[Station] = s1
   val station2: Option[Station] = s2
+  /** The routes of the trail, in order. */
+  val routes: List[Route] = trail
 
   override def toString: String =
     def buildRoad(trail: List[Route]) = trail.foldLeft(List(Trail.getHead(trail).get))((acc, route) => route.stationOpposite(acc.head).get::acc)

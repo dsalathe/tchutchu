@@ -1,14 +1,14 @@
 <template>
   <div id="board-game">
     <div v-if="dataMap.generated" class="generated-board">
-      <TrainMap :map="dataMap.generated" :interactive="!isDisabled && !isDrawing" :claimed="claimedColors" :fresh="freshRouteId"
+      <TrainMap :map="dataMap.generated" :interactive="!isDisabled && !isDrawing" :claimed="claimedColors" :fresh="freshRouteId" :glow="glowRouteIds"
         :highlightStations="[...destinations, ...possibleDestinations]" @route-click="onGeneratedRouteClick"/>
     </div>
     <template v-else>
     <div v-for="(r, i) in dataMap.routes" :key="r.id" class="route">
       <div v-for="chunk in r.length" :key="r.id+'_'+chunk+i" :id="r.id+'_'+chunk" @mouseover="increaseRoute(i)" @mouseleave="decreaseRoute(i)"
       :style="{ backgroundColor: getStyle(r, i), border: getBorder(r, i), scale: getTransform(r, i)}" @click="seize(r, i)"
-      :class="['chunk', { fresh: i === freshRoute }]">{{ getContent(i) }}
+      :class="['chunk', { fresh: i === freshRoute, glow: glows(i) }]">{{ getContent(i) }}
       </div>
     </div>
     <div v-for="s in dataMap.stations" :key="'station'+s.id" :style="{ backgroundColor: getBCStation(s), border: getBorderStation(s)}"
@@ -43,7 +43,7 @@ export default {
   },
   props: ['displayedTickets', 'onTicketsSelected', 'dataMap', 'isDisabled', 'cards',
     'seizeRoute', 'isDrawing', 'takenRoutesP1', 'takenRoutesP2', 'tunnelAdditonalCards',
-    'seizeTunnel', 'wagons', 'tickets', 'freshRoute'],
+    'seizeTunnel', 'wagons', 'tickets', 'freshRoute', 'glowRoutes'],
   data () {
     return {
       routesSize: Array.from({ length: 100 }, _ => false),
@@ -73,6 +73,9 @@ export default {
     freshRouteId () {
       return this.freshRoute >= 0 && this.dataMap.routes[this.freshRoute] ? this.dataMap.routes[this.freshRoute].id : null
     },
+    glowRouteIds () {
+      return (this.glowRoutes || []).map(i => this.dataMap.routes[i]).filter(Boolean).map(r => r.id)
+    },
     claimedColors () {
       const claimed = {}
       this.takenRoutesP1.forEach(i => { claimed[this.dataMap.routes[i].id] = '#ec407a' })
@@ -85,6 +88,9 @@ export default {
     }
   },
   methods: {
+    glows (index) {
+      return (this.glowRoutes || []).includes(index)
+    },
     onGeneratedRouteClick (route) {
       const index = this.dataMap.routes.findIndex(r => r.id === route.id)
       if (index >= 0) this.seize(this.dataMap.routes[index], index)
@@ -241,6 +247,7 @@ img {
 }
 
 .chunk.fresh { animation: fresh 1.1s ease-in-out 4; z-index: 5; }
+.chunk.glow { box-shadow: 0 0 0 2px #ffc94a, 0 0 10px 3px rgba(255, 201, 74, .85); z-index: 4; }
 @keyframes fresh {
   50% { box-shadow: 0 0 0 3px #ffc94a, 0 0 14px 4px rgba(255, 201, 74, .9); }
 }
