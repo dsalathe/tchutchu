@@ -1,0 +1,1 @@
+# Curated gallery maps (generated with /api/maps/generate, one JSON file per line)

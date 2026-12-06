@@ -16,6 +16,16 @@ const routes = [
     component: () => import(/* webpackChunkName: "rules" */ '../views/RulesView.vue')
   },
   {
+    path: '/maps',
+    name: 'maps',
+    component: () => import(/* webpackChunkName: "maps" */ '../views/MapsView.vue')
+  },
+  {
+    path: '/maps/view',
+    name: 'map',
+    component: () => import(/* webpackChunkName: "maps" */ '../views/MapView.vue')
+  },
+  {
     path: '/technical',
     name: 'technical',
     // route level code-splitting

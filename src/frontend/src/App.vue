@@ -3,7 +3,8 @@
     <div class="nav-links">
       <router-link to="/">Game</router-link> |
       <router-link to="/rules">How to play</router-link> |
-      <router-link to="/technical">Ticket to Tech</router-link>
+      <router-link to="/maps">Maps</router-link> |
+      <router-link to="/technical">Behind the scenes</router-link>
     </div>
     <div class="nav-auth">
       <dsalathe-badge-long
