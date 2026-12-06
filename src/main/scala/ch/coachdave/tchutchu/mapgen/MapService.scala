@@ -34,7 +34,9 @@ class MapService(source: RegionSource):
     val id = MapGenerator.mapId(params)
     curated.find(_.id == id).orElse(Option(mapCache.getIfPresent(id))).getOrElse {
       val key = params.region.trim.toLowerCase
-      val data = regionCache.get(key, () => source.load(params.region.trim))
+      val data =
+        try regionCache.get(key, () => source.load(params.region.trim))
+        catch case e: com.google.common.util.concurrent.UncheckedExecutionException if e.getCause != null => throw e.getCause
       val map = MapGenerator.generate(data, params)
       mapCache.put(id, map)
       remember(entry(map, curated = false))

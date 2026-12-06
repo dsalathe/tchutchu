@@ -30,12 +30,13 @@ class RegionSourceUnavailableException(msg: String, cause: Throwable = null) ext
 @Component
 class OsmRegionSource(
   @Value("${mapgen.nominatim-url:https://nominatim.openstreetmap.org}") nominatimUrl: String,
-  @Value("${mapgen.overpass-url:https://overpass-api.de/api/interpreter}") overpassUrl: String,
+  /** Comma-separated Overpass endpoints, tried in order (the main instance is sometimes unreachable from cloud hosts). */
+  @Value("${mapgen.overpass-urls:https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter,https://overpass.private.coffee/api/interpreter}") overpassUrls: String,
   @Value("${mapgen.user-agent:TchuTchu-MapGenerator/1.0}") userAgent: String
 ) extends RegionSource:
 
   private val log = LoggerFactory.getLogger(classOf[OsmRegionSource])
-  private val http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build()
+  private val http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build()
   private val json = JsonMapper.builder().build()
   private val permit = new Semaphore(1, true)
   /** Regions wider than this (degrees) would make Overpass queries too heavy. */
@@ -103,12 +104,20 @@ class OsmRegionSource(
          | relation["natural"="water"]["water"="lake"]["name"](area.a););
          |out geom qt;
          |""".stripMargin
-    val req = HttpRequest.newBuilder(URI.create(overpassUrl)).timeout(Duration.ofSeconds(120))
-      .header("User-Agent", userAgent)
-      .header("Content-Type", "application/x-www-form-urlencoded")
-      .POST(HttpRequest.BodyPublishers.ofString("data=" + URLEncoder.encode(query, UTF_8))).build()
-    val elements = send(req).path("elements").values().asScala.toList
-    OsmRegionSource.parseElements(elements)
+    val body = "data=" + URLEncoder.encode(query, UTF_8)
+    val endpoints = overpassUrls.split(",").map(_.trim).filter(_.nonEmpty).toList
+    def attempt(urls: List[String]): JsonNode = urls match
+      case url :: rest =>
+        val req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(120))
+          .header("User-Agent", userAgent)
+          .header("Content-Type", "application/x-www-form-urlencoded")
+          .POST(HttpRequest.BodyPublishers.ofString(body)).build()
+        try send(req)
+        catch case e: RegionSourceUnavailableException if rest.nonEmpty =>
+          log.warn("Overpass endpoint {} failed ({}), trying the next one", url, e.getMessage)
+          attempt(rest)
+      case Nil => throw RegionSourceUnavailableException("No Overpass endpoint configured")
+    OsmRegionSource.parseElements(attempt(endpoints).path("elements").values().asScala.toList)
 
 object OsmRegionSource:
 
