@@ -14,9 +14,9 @@ import scala.jdk.CollectionConverters.*
  * (`requestWake`), and on wake-up the controller calls [[nextAction]] with the current state and applies the result
  * through the same path as a human's message.
  */
-class BotPlayer(val info: Info, map: GameMap, requestWake: () => Unit) extends Player:
+class BotPlayer(val info: Info, map: GameMap, requestWake: () => Unit, level: BotLevel = BotLevel.Sharp) extends Player:
 
-  private val brain = BotBrain(map)
+  private val brain = BotBrain(map, level)
   private val serdes = MapSerdes(map)
   private val wakePending = AtomicBoolean(false)
 

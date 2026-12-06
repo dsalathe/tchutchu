@@ -45,6 +45,16 @@
         </label>
       </div>
 
+      <div v-if="chosenMode === 'PLAY_BOT'" class="levels" role="radiogroup" aria-label="Opponent">
+        <p class="eyebrow">Opponent</p>
+        <div class="level-row">
+          <button v-for="l in levels" :key="l.id" type="button" role="radio" :aria-checked="botLevel === l.id"
+                  class="level" :class="{ selected: botLevel === l.id }" @click="botLevel = l.id">
+            <strong>{{ l.name }}</strong><span>{{ l.sub }}</span>
+          </button>
+        </div>
+      </div>
+
       <div v-if="choosesBoard" class="boards">
         <p class="eyebrow">Board</p>
         <div class="board-grid">
@@ -56,7 +66,7 @@
                   :class="{ selected: board === m.id }" @click="board = m.id">
             <TrainMap v-if="thumbs[m.id]" :map="thumbs[m.id]" thumbnail class="board-thumb"/>
             <span v-else class="board-thumb placeholder"></span>
-            <span class="board-name">{{ shortTitle(m.title) }}</span>
+            <span class="board-name">{{ shortTitle(m.title) }} <em v-if="shortTitle(m.title) === 'Switzerland'">from OpenStreetMap</em></span>
           </button>
           <button type="button" class="board-option custom" :class="{ selected: board === 'generated' }" @click="board = 'generated'">
             <span class="board-thumb placeholder globe" aria-hidden="true">🌍</span>
@@ -118,6 +128,11 @@ export default {
   props: ['sendSetupGame', 'state', 'chosenGameName', 'canPlayBot'],
   data () {
     return {
+      botLevel: 'relaxed',
+      levels: [
+        { id: 'relaxed', name: 'Relaxed', sub: 'Keeps few tickets, plays loosely' },
+        { id: 'sharp', name: 'Sharp', sub: 'Plans every route, takes more tickets' }
+      ],
       chosenMode: '',
       name: '',
       gameName: '',
@@ -243,7 +258,7 @@ export default {
           const spec = this.mapSpec()
           if (spec) data += ' ' + spec
         } else if (this.chosenMode === 'PLAY_BOT') {
-          data = (encoded + ' ' + this.mapSpec()).trim()
+          data = encoded + ' ' + this.mapSpec() + ' ' + this.botLevel
         }
         this.sendSetupGame(this.chosenMode, data)
         this.dataSent = true
@@ -330,7 +345,27 @@ export default {
 .fields .field { flex: 1 1 240px; }
 .small { width: 90px; }
 
-.boards .eyebrow { margin: 0 0 8px; }
+.boards .eyebrow, .levels .eyebrow { margin: 0 0 8px; }
+.level-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.level {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .15s ease;
+}
+.level strong { font-family: var(--font-display); font-size: 15px; }
+.level span { font-size: 13px; color: var(--muted); }
+.level:hover { border-color: var(--ink-2); }
+.level.selected { border-color: var(--signal); background: #fff; box-shadow: 0 0 0 3px rgba(218, 41, 28, .18); }
 .board-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));

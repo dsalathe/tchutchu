@@ -1,6 +1,6 @@
 package ch.coachdave.tchutchu.controller
 
-import ch.coachdave.tchutchu.ai.BotPlayer
+import ch.coachdave.tchutchu.ai.{BotLevel, BotPlayer}
 import ch.coachdave.tchutchu.SortedBag
 import ch.coachdave.tchutchu.game.{Game, GameMap, GameState, Player, PlayerId, Ticket, UserAction}
 import ch.coachdave.tchutchu.mapgen.{GenParams, MapService}
@@ -105,13 +105,15 @@ class TchuTchuController(mapService: MapService) {
 
       case PLAY_BOT =>
         require(!(userIdToGameId.asMap() containsKey userId))
-        val playerData :: mapSpec = message.data.split(" ").toList: @unchecked
+        // data: "<player> <mapSpec or empty> <level>"
+        val playerData :: rest = message.data.split(" ", -1).toList: @unchecked
         val (playerName, playerPicture) = parsePlayerData(string.deserialize(playerData))
-        val gameMap = mapSpec.headOption.filter(_.nonEmpty).map(spec => loadMap(spec, principal)).getOrElse(GameMap.swiss)
+        val gameMap = rest.headOption.filter(_.nonEmpty).map(spec => loadMap(spec, principal)).getOrElse(GameMap.swiss)
+        val level = rest.lift(1).map(BotLevel.parse).getOrElse(BotLevel.Sharp)
         sendMap(principal, gameMap)
         val gameId = initGame(playerName, playerPicture, principal, userId, gameMap)
         val botName = BotPlayer.Names(scala.util.Random.nextInt(BotPlayer.Names.size))
-        val bot = BotPlayer(new Info(botName), gameMap, () => scheduleBot(gameId))
+        val bot = BotPlayer(new Info(botName), gameMap, () => scheduleBot(gameId), level)
         withGameLock(gameId) {
           gameIdToGameState.asMap.put(gameId, Game.joiningGame(gameIdToGameState.asMap.get(gameId), bot, PlayerId.PLAYER_2))
         }

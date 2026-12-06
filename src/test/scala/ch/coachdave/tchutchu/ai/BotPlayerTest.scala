@@ -14,10 +14,10 @@ class BotPlayerTest extends AnyFunSuite:
 
   private case class Result(finalState: GameState, moves: Int, fallbacks: Int, maxHand: Int, avgHand: Double)
 
-  private def playOut(map: GameMap, maxMoves: Int = 3000): Result =
+  private def playOut(map: GameMap, maxMoves: Int = 3000, level1: BotLevel = BotLevel.Sharp, level2: BotLevel = BotLevel.Sharp): Result =
     val pending = scala.collection.mutable.Set[PlayerId]()
-    val b1 = BotPlayer(new Info("A"), map, () => pending += PlayerId.PLAYER_1)
-    val b2 = BotPlayer(new Info("B"), map, () => pending += PlayerId.PLAYER_2)
+    val b1 = BotPlayer(new Info("A"), map, () => pending += PlayerId.PLAYER_1, level1)
+    val b2 = BotPlayer(new Info("B"), map, () => pending += PlayerId.PLAYER_2, level2)
     val bots = Map(PlayerId.PLAYER_1 -> b1, PlayerId.PLAYER_2 -> b2)
     var gs = Game.joiningGame(Game.initGame(b1, PlayerId.PLAYER_1, SortedBag.of(map.tickets.asJava)), b2, PlayerId.PLAYER_2)
     var moves = 0
@@ -65,4 +65,15 @@ class BotPlayerTest extends AnyFunSuite:
     val service = MapService(_ => throw RegionSourceUnavailableException("offline"))
     val m = service.curated.head
     check(m.id, GameMap.from(m))
+  }
+
+  test("a relaxed bot keeps the minimum of tickets and still finishes games") {
+    for _ <- 1 to 10 do
+      val r = playOut(GameMap.swiss, level1 = BotLevel.Sharp, level2 = BotLevel.Relaxed)
+      assert(r.finalState.isOver)
+      val relaxed = r.finalState.playerState(PlayerId.PLAYER_2).get
+      assert(relaxed.ticketCount == 3, "relaxed never asks for more tickets")
+      assert(relaxed.routes.size >= 5)
+      val scores = PlayerId.ALL.map(id => r.finalState.playerState(id).get.finalPoints)
+      info(s"sharp ${scores(0)} vs relaxed ${scores(1)}")
   }
