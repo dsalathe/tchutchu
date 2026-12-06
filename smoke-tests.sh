@@ -5,8 +5,7 @@ declare -a urls=(
   "http://localhost:8080/buildInfo"
   "http://localhost:8080/probe/live"
   "http://localhost:8080/probe/ready"
-  "http://localhost:8080/actuator/metrics"
-  "http://localhost:8080/actuator/beans"
+  "http://localhost:8080/actuator/health"
   )
 
 exit_code=0

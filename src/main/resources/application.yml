@@ -15,16 +15,16 @@ server:
 
 management:
   endpoints:
-    enabled-by-default: true
+    enabled-by-default: false
     web:
       exposure:
-        include: "*"
+        include: "health,info"
   endpoint:
-    metrics:
-      enabled: true
     health:
       enabled: true
-      show-details: always
+      show-details: never
+    info:
+      enabled: true
 
 logging:
   file:
