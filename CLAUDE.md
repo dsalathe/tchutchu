@@ -9,6 +9,9 @@ TchuTchu is a Scala 3 implementation of the board game "Tickets to Ride" (Swiss 
 ## Build & Run Commands
 
 ```bash
+# Verify before pushing (same check PR CI runs)
+make verify
+
 # Full build (Maven + Docker image + Helm chart)
 make all
 
