@@ -29,12 +29,17 @@
           <span class="mode-title">Play the computer</span>
           <span class="mode-sub">Start right away against a bot</span>
         </button>
+        <button v-if="canPlayBot" type="button" class="mode" :class="{ active: chosenMode === 'WATCH_BOTS' }" @click="watchBots">
+          <span class="mode-icon" aria-hidden="true">👁</span>
+          <span class="mode-title">Watch a match</span>
+          <span class="mode-sub">Two computers play, you look over a shoulder</span>
+        </button>
       </div>
     </section>
 
     <form v-if="isFormNeeded" class="setup panel" @submit.prevent="sendForm">
       <div class="fields">
-        <label class="field">
+        <label v-if="chosenMode !== 'WATCH_BOTS'" class="field">
           <span>Your name</span>
           <input v-model.trim="name" type="text" id="nameInput" autocomplete="off" placeholder="e.g. Ada" maxlength="25" required />
         </label>
@@ -54,6 +59,27 @@
           </button>
         </div>
       </div>
+
+      <template v-if="chosenMode === 'WATCH_BOTS'">
+        <div v-for="seat in [0, 1]" :key="seat" class="levels" role="radiogroup" :aria-label="'Player ' + (seat + 1)">
+          <p class="eyebrow">Player {{ seat + 1 }}<template v-if="seat === 0"> · you see this hand</template></p>
+          <div class="level-row">
+            <button v-for="l in levels" :key="l.id" type="button" role="radio" :aria-checked="watchLevels[seat] === l.id"
+                    class="level" :class="{ selected: watchLevels[seat] === l.id }" @click="watchLevels[seat] = l.id">
+              <strong>{{ l.name }}</strong><span>{{ l.sub }}</span>
+            </button>
+          </div>
+        </div>
+        <div class="levels" role="radiogroup" aria-label="Speed">
+          <p class="eyebrow">Speed</p>
+          <div class="level-row">
+            <button v-for="sp in speeds" :key="sp.id" type="button" role="radio" :aria-checked="watchSpeed === sp.id"
+                    class="level" :class="{ selected: watchSpeed === sp.id }" @click="watchSpeed = sp.id">
+              <strong>{{ sp.name }}</strong><span>{{ sp.sub }}</span>
+            </button>
+          </div>
+        </div>
+      </template>
 
       <div v-if="choosesBoard" class="boards">
         <p class="eyebrow">Board</p>
@@ -134,6 +160,12 @@ export default {
         { id: 'sharp', name: 'Sharp', sub: 'Plans every route, takes more tickets' },
         { id: 'expert', name: 'Expert', sub: 'Secures key routes first, wastes nothing' }
       ],
+      watchLevels: ['expert', 'sharp'],
+      watchSpeed: 'fast',
+      speeds: [
+        { id: 'normal', name: 'Normal', sub: 'About a move per second' },
+        { id: 'fast', name: 'Fast', sub: 'A whole game in a minute or two' }
+      ],
       chosenMode: '',
       name: '',
       gameName: '',
@@ -159,7 +191,7 @@ export default {
       return this.chosenMode === 'INIT_GAME' || this.chosenMode === 'JOIN_SPECIFIC_GAME'
     },
     choosesBoard () {
-      return this.chosenMode === 'INIT_GAME' || this.chosenMode === 'PLAY_BOT'
+      return this.chosenMode === 'INIT_GAME' || this.chosenMode === 'PLAY_BOT' || this.chosenMode === 'WATCH_BOTS'
     },
     isWaiting () {
       return this.dataSent && (this.chosenMode === 'JOIN_ANY_GAME' || (this.chosenMode === 'INIT_GAME' && this.chosenGameName === ''))
@@ -177,6 +209,7 @@ export default {
       if (this.state === 'ok') return [`Game name: <strong>${name}</strong>`, 'Share it with a friend. The game starts as soon as they join.']
       if (this.state === 'nok') return [`That name was taken, so your game is <strong>${name}</strong>.`, 'Share it with a friend. The game starts as soon as they join.']
       if (this.isWaitingError) return ['No game with that name is waiting. Check the spelling and try again.']
+      if (this.dataSent && this.chosenMode === 'WATCH_BOTS') return ['Both engines are warming up…']
       if (this.isWaiting && this.chosenMode === 'PLAY_BOT') return ['Your opponent is warming up the engine…']
       if (this.isWaiting) return ['Looking for a courageous player…']
       return []
@@ -242,6 +275,10 @@ export default {
       this.chosenMode = 'PLAY_BOT'
       this.actionName = 'Start'
     },
+    watchBots () {
+      this.chosenMode = 'WATCH_BOTS'
+      this.actionName = 'Start the match'
+    },
     mapSpec () {
       if (this.board === 'generated' && this.mapRegion !== '') {
         return encodeMapSpec({ region: this.mapRegion, cities: this.mapCities, seed: this.mapSeed })
@@ -250,6 +287,11 @@ export default {
       return curated ? encodeMapSpec({ region: curated.region, cities: curated.cities, seed: curated.seed }) : ''
     },
     sendForm () {
+      if (this.chosenMode === 'WATCH_BOTS') {
+        this.sendSetupGame('WATCH_BOTS', [this.mapSpec(), this.watchLevels[0], this.watchLevels[1], this.watchSpeed].join(' '))
+        this.dataSent = true
+        return
+      }
       if (this.name !== '' && (!this.isShortNameRequired || this.gameName !== '')) {
         // Send player data as "name|pictureUrl" if picture is available
         const playerData = this.userPicture ? `${this.name}|${this.userPicture}` : this.name
@@ -290,9 +332,9 @@ export default {
 
 .modes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 14px;
-  max-width: 980px;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 12px;
+  max-width: 1120px;
 }
 .mode {
   display: grid;

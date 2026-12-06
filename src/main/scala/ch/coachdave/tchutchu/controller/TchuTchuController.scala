@@ -1,6 +1,6 @@
 package ch.coachdave.tchutchu.controller
 
-import ch.coachdave.tchutchu.ai.{BotLevel, BotPlayer, Hints}
+import ch.coachdave.tchutchu.ai.{BotLevel, BotPlayer, Hints, SpectatedBot}
 import ch.coachdave.tchutchu.SortedBag
 import ch.coachdave.tchutchu.game.{Game, GameMap, GameState, Player, PlayerId, Ticket, UserAction}
 import ch.coachdave.tchutchu.mapgen.{GenParams, MapService}
@@ -118,6 +118,31 @@ class TchuTchuController(mapService: MapService) {
           gameIdToGameState.asMap.put(gameId, Game.joiningGame(gameIdToGameState.asMap.get(gameId), bot, PlayerId.PLAYER_2))
         }
 
+      case WATCH_BOTS =>
+        require(!(userIdToGameId.asMap() containsKey userId))
+        // data: "<mapSpec or empty> <level 1> <level 2> <normal|fast>"
+        val parts = message.data.split(" ", -1).toList
+        val gameMap = parts.headOption.filter(_.nonEmpty).map(spec => loadMap(spec, principal)).getOrElse(GameMap.swiss)
+        val level1 = parts.lift(1).map(BotLevel.parse).getOrElse(BotLevel.Sharp)
+        val level2 = parts.lift(2).map(BotLevel.parse).getOrElse(BotLevel.Sharp)
+        val gameId = generateGameId()
+        if parts.lift(3).contains("fast") then fastGames.add(gameId)
+        val name1 :: name2 :: _ = scala.util.Random.shuffle(BotPlayer.Names.toList): @unchecked
+        val viewer = RemotePlayerProxyWS(messagingTemplate, principal.getName, new Info("Spectator"), MapSerdes(gameMap))
+        val bot1 = SpectatedBot(new Info(s"$name1 · ${level1.toString.toLowerCase}"), gameMap, () => scheduleBot(gameId), level1, viewer)
+        val bot2 = BotPlayer(new Info(s"$name2 · ${level2.toString.toLowerCase}"), gameMap, () => scheduleBot(gameId), level2)
+        sendMap(principal, gameMap)
+        messagingTemplate.convertAndSendToUser(principal.getName, "/queue/tchu-events", ClientNotification(MessageId.SPECTATE.toString, ""))
+        gameIdToMap.asMap.put(gameId, gameMap)
+        userIdToGameId.asMap().put(userId, gameId)
+        userIdToPlayerId.asMap().put(userId, PlayerId.PLAYER_1)
+        messagingTemplate.convertAndSendToUser(principal.getName, "/queue/tchu-events", ClientNotification(MessageId.USER_ID.toString, userId))
+        withGameLock(gameId) {
+          val waiting = Game.initGame(bot1, PlayerId.PLAYER_1, SortedBag.of(gameMap.tickets.asJava))
+          gameIdToGameState.asMap.put(gameId, waiting)
+          gameIdToGameState.asMap.put(gameId, Game.joiningGame(waiting, bot2, PlayerId.PLAYER_2))
+        }
+
       case RECONNECT =>
         val gameId = userIdToGameId.asMap.get(userId)
         if gameId == null then
@@ -136,7 +161,9 @@ class TchuTchuController(mapService: MapService) {
             ClientNotification(MessageId.RECONNECT.toString, userId))
         else
           val playerId = userIdToPlayerId.asMap.get(userId)
-          applyPlay(gameId, playerId, message.playAction, message.data)
+          // a spectator sits behind a computer player and cannot move for it
+          val seat = Option(gameIdToGameState.asMap.get(gameId)).flatMap(_.playerMap.get(playerId))
+          if !seat.exists(_.isInstanceOf[BotPlayer]) then applyPlay(gameId, playerId, message.playAction, message.data)
 
 
       case CHAT =>
@@ -176,27 +203,30 @@ class TchuTchuController(mapService: MapService) {
     gameIdToGameState.asMap.put(gameId, newGameState)
   }
 
-  /** Lets the computer player of a game think for a moment, then make its move. */
+  /** Lets the computer players of a game think for a moment, then make a move. */
   private def scheduleBot(gameId: String): Unit =
-    botScheduler.schedule((() => runBot(gameId)): Runnable, botDelayMs + scala.util.Random.nextInt(botDelayMs.toInt + 1), TimeUnit.MILLISECONDS)
+    val base = if fastGames.contains(gameId) then math.min(botDelayMs, 140L) else botDelayMs
+    botScheduler.schedule((() => runBot(gameId)): Runnable, base + scala.util.Random.nextInt(base.toInt + 1), TimeUnit.MILLISECONDS)
 
   /** Thinking time of the computer player; TCHUTCHU_BOT_DELAY_MS=20 makes local end-to-end runs fast. */
   private val botDelayMs: Long = sys.env.get("TCHUTCHU_BOT_DELAY_MS").flatMap(_.toLongOption).filter(_ >= 0).getOrElse(700L)
+  /** Games watched at "fast" speed. */
+  private val fastGames = ConcurrentHashMap.newKeySet[String]()
 
+  /** One move per run: the first computer player that has something to do moves; the new state wakes whoever is next. */
   private def runBot(gameId: String): Unit =
     try
-      val state = Option(gameIdToGameState.asMap.get(gameId))
-      state.flatMap(_.playerMap.collectFirst { case (pId, b: BotPlayer) => (pId, b) }).foreach { case (botId, bot) =>
-        bot.woken()
-        withGameLock(gameId) {
-          val gs = gameIdToGameState.asMap.get(gameId)
-          bot.nextAction(gs).foreach { case (action, data) =>
-            try applyPlay(gameId, botId, action, data)
-            catch case e: Exception =>
-              log.warn("Bot move {} {} rejected in game {}: {}", action, data, gameId, e.getMessage)
-              bot.fallbackAction(gameIdToGameState.asMap.get(gameId)).foreach((a, d) => applyPlay(gameId, botId, a, d))
-          }
+      val bots = Option(gameIdToGameState.asMap.get(gameId)).toList.flatMap(_.playerMap.collect { case (pId, b: BotPlayer) => (pId, b) })
+      bots.foreach(_._2.woken())
+      withGameLock(gameId) {
+        val gs = gameIdToGameState.asMap.get(gameId)
+        bots.iterator.flatMap { case (botId, bot) => bot.nextAction(gs).map(move => (botId, bot, move)) }.take(1).foreach { case (botId, bot, (action, data)) =>
+          try applyPlay(gameId, botId, action, data)
+          catch case e: Exception =>
+            log.warn("Bot move {} {} rejected in game {}: {}", action, data, gameId, e.getMessage)
+            bot.fallbackAction(gameIdToGameState.asMap.get(gameId)).foreach((a, d) => applyPlay(gameId, botId, a, d))
         }
+        if gameIdToGameState.asMap.get(gameId).isOver then fastGames.remove(gameId)
       }
     catch case e: Exception => log.error("Bot failed in game {}", gameId, e)
 

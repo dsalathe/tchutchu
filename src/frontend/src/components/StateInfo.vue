@@ -7,8 +7,8 @@
         </span>
         <span v-else :id="'dotp'+ (i+1)" class="dot">{{ initial(player.name) }}</span>
         <span class="player-name">
-          <strong>{{ limit(player.name, 18) }}</strong>
-          <small>{{ ownId === i ? 'you' : 'rival' }}<template v-if="isPlaying(i)"> · playing</template></small>
+          <strong>{{ limit(player.name, 24) }}</strong>
+          <small>{{ spectating ? 'computer' : ownId === i ? 'you' : 'rival' }}<template v-if="isPlaying(i)"> · playing</template></small>
         </span>
       </div>
       <dl class="figures">
@@ -28,7 +28,7 @@ import { mapGetters } from 'vuex'
 
 export default {
   name: 'StateInfo',
-  props: ['player1', 'player2', 'ownId', 'currentPlayerId', 'isGameOver'],
+  props: ['player1', 'player2', 'ownId', 'currentPlayerId', 'isGameOver', 'spectating'],
   computed: {
     ...mapGetters('auth', ['isAuthenticated', 'user', 'userPicture']),
     players () {

@@ -12,7 +12,7 @@
     <div class="top">
       <div class="top-left">
         <div id="stats">
-          <StateInfo :player1="player1" :player2="player2" :ownId="ownId" :currentPlayerId="currentPlayerId" :isGameOver="isGameOver" />
+          <StateInfo :player1="player1" :player2="player2" :ownId="ownId" :currentPlayerId="currentPlayerId" :isGameOver="isGameOver" :spectating="spectating" />
         </div>
         <div id="chat"><Chat :displayedMessages="displayedMessages" :sendChatMessage="sendChatMessage" :isInGame="inGame" /></div>
       </div>
@@ -32,7 +32,7 @@
     </div>
     <div class="bottom">
       <div id="player-state"><PlayerState :tickets="ownDisplayedTickets" :cards="ownCardsColor" :focused="focusTicket" @focus-ticket="focusTicket = $event"
-        :canHint="!isGameOver && updatedStateCount >= 3" @hint="askHint" /></div>
+        :canHint="!spectating && !isGameOver && updatedStateCount >= 3" @hint="askHint" :owner="spectating ? spectatedName : ''" /></div>
     </div>
     <div v-if="isGameOver && !dismissed" class="game-over" role="dialog" aria-modal="true" aria-labelledby="go-title">
       <div class="game-over-card panel">
@@ -52,7 +52,7 @@
           <ScoreTimeline v-if="timeline.length > 2" :samples="timeline" class="go-timeline" />
           <div class="go-tabs" role="tablist">
             <button v-for="c in scoreboard.columns" :key="c.id" role="tab" :aria-selected="ticketTab === c.id"
-                    :class="{ active: ticketTab === c.id }" @click="ticketTab = c.id">{{ c.id === ownId ? 'Your tickets' : c.name + '\'s tickets' }}</button>
+                    :class="{ active: ticketTab === c.id }" @click="ticketTab = c.id">{{ c.id === ownId && !spectating ? 'Your tickets' : c.name + '\'s tickets' }}</button>
           </div>
           <ul class="go-tickets">
             <li v-for="(t, i) in scoreboard.columns.find(c => c.id === ticketTab).tickets" :key="i" :class="{ done: t.points > 0 }">
@@ -81,6 +81,10 @@
           <button class="btn btn-primary" @click="playAgain">Play again</button>
         </div>
       </div>
+    </div>
+    <div v-if="spectating && !isGameOver" class="final-bar board" role="status">
+      <span><span class="dot-live"></span> Watching · you see {{ spectatedName }}'s hand and tickets</span>
+      <button class="btn btn-small" @click="playAgain">Leave</button>
     </div>
     <div v-if="isGameOver && dismissed" class="final-bar board" role="status">
       <span v-if="scoreboard">Final <strong>{{ scoreboard.columns[0].total }}</strong> – <strong>{{ scoreboard.columns[1].total }}</strong> · longest trails are lit</span>
@@ -180,14 +184,14 @@ export default {
       return this.ownCards.map(this.toCardColor)
     },
     isDisabled () {
-      return this.possibleTickets.length || this.ownId !== this.currentPlayerId || this.updatedStateCount < 3 || this.isGameOver
+      return this.spectating || this.possibleTickets.length || this.ownId !== this.currentPlayerId || this.updatedStateCount < 3 || this.isGameOver
     },
     /** Both players' final figures, own column first; null until the server sent the summary. */
     scoreboard () {
       if (!this.summary || !this.summary.players || this.summary.players.length < 2) return null
       const names = [this.player1Name, this.player2Name].map(n => this.stripPictureFromName(n))
       const columns = this.summary.players.map((p, id) => ({
-        ...p, id, name: id === this.ownId ? 'You' : names[id], done: p.tickets.filter(t => t.points > 0).length
+        ...p, id, name: id === this.ownId && !this.spectating ? 'You' : names[id], done: p.tickets.filter(t => t.points > 0).length
       }))
       return { columns: this.ownId === 1 ? [columns[1], columns[0]] : columns }
     },
@@ -196,16 +200,19 @@ export default {
       if (!this.isGameOver || !this.dismissed || !this.summary) return []
       return this.summary.players.flatMap(p => p.trail || [])
     },
+    spectatedName () {
+      return this.stripPictureFromName(this.ownId === 1 ? this.player2Name : this.player1Name)
+    },
     resultTitle () {
       if (this.winnerId === null || this.winnerId === undefined || this.winnerId < 0) return 'It\'s a draw!'
-      return this.winnerId === this.ownId ? 'You won!' : `${this.stripPictureFromName(this.winnerId === 0 ? this.player1Name : this.player2Name)} wins`
+      return this.winnerId === this.ownId && !this.spectating ? 'You won!' : `${this.stripPictureFromName(this.winnerId === 0 ? this.player1Name : this.player2Name)} wins`
     },
     resultLine () {
       const infos = this.messages.filter(m => m.messageId === 'RECEIVE_INFO').map(m => this.buildInfoMessage(m).content)
       return infos.slice(-1)[0] || ''
     },
     yourTurnTitle () {
-      return this.inGame && !this.isGameOver && !this.isOtherTurn && this.updatedStateCount >= 3
+      return this.inGame && !this.spectating && !this.isGameOver && !this.isOtherTurn && this.updatedStateCount >= 3
     },
     isOtherTurn () {
       return this.ownId !== this.currentPlayerId
@@ -343,7 +350,7 @@ export default {
   props: ['sendRequest', 'inGame', 'messages', 'ownId', 'player1Name', 'player2Name', 'player1Picture', 'player2Picture', 'ticketsCount', 'currentPlayerId', 'lastPlayerId', 'faceUpCards',
     'deckSize', 'discardSize', 'ticketsCountP1', 'cardsCountP1', 'routesP1', 'ticketsCountP2', 'cardsCountP2', 'routesP2', 'ownTickets', 'ownCards',
     'ownRoutes', 'setupState', 'setupGameName', 'possibleTickets', 'onTicketsChosen', 'additionalCardsOptions', 'onCardsForTunnelChosen', 'updatedStateCount',
-    'isGameOver', 'generatedMap', 'winnerId', 'summary', 'hint', 'askHint']
+    'isGameOver', 'generatedMap', 'winnerId', 'summary', 'hint', 'askHint', 'spectating']
 }
 </script>
 
@@ -461,6 +468,8 @@ export default {
 .go-tabs button { font: inherit; font-size: 12px; font-family: var(--font-mono); letter-spacing: .06em; text-transform: uppercase; padding: 4px 10px;
   border: 1.5px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; }
 .go-tabs button.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.dot-live { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--signal); animation: live 1.2s ease-in-out infinite; }
+@keyframes live { 50% { opacity: .25; } }
 .final-bar { position: fixed; right: 16px; bottom: 16px; z-index: 1500; display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
 .go-tickets { list-style: none; margin: -8px 0 18px; padding: 0; max-height: 150px; overflow-y: auto; font-family: var(--font-mono); font-size: 13px; }
 .go-tickets li { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 6px; padding: 5px 2px; border-bottom: 1px dashed var(--line); }

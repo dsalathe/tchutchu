@@ -68,6 +68,7 @@
     :generatedMap="generatedMap"
     :winnerId="winnerId"
     :summary="summary"
+    :spectating="spectating"
     :hint="hint"
     :askHint="askHint"
     @dismiss-hint="hint = null" />
@@ -154,6 +155,8 @@ export default {
       winnerId: this.retrieve('winnerId', null),
       // final scoreboard of both players, sent by the server just before the result
       summary: null,
+      // true when watching two computers play (we sit behind player 1 and cannot move)
+      spectating: this.retrieve('spectating', false),
       // advice asked from the server for the current position; cleared by the next state
       hint: null
     }
@@ -189,6 +192,10 @@ export default {
           const msg = JSON.parse(notification.body)
           if (msg.messageId === 'SUMMARY') {
             try { this.summary = JSON.parse(msg.data) } catch (e) { this.summary = null }
+            return
+          }
+          if (msg.messageId === 'SPECTATE') {
+            this.spectating = this.persist('spectating', true)
             return
           }
           if (msg.messageId === 'HINT') {
@@ -264,7 +271,7 @@ export default {
             this.isGameOver = true
             this.winnerId = msg.data === '' ? -1 : parseInt(msg.data)
             sessionStorage.clear()
-            if (this.winnerId === this.ownId) {
+            if (this.winnerId === this.ownId && !this.spectating) {
               const confetti = new JSConfetti()
               ;[0, 150, 300, 1800, 3600].forEach(t => setTimeout(() => confetti.addConfetti(), t))
             }
