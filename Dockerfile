@@ -1,4 +1,4 @@
-FROM ubuntu:20.04
+FROM ubuntu:26.04
 MAINTAINER David Salathe <salathe.david@gmail.com>
 
 RUN apt update -y && apt install -y openjdk-11-jre-headless && rm -rf /var/lib/apt/lists/*
