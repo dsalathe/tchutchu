@@ -106,6 +106,13 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
 
+            <!-- `make sim` runs the balance simulator through exec:java -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.8.0</version>
+            </plugin>
+
             <!-- FRONTEND STUFF -->
             <plugin>
                 <groupId>com.github.eirslett</groupId>

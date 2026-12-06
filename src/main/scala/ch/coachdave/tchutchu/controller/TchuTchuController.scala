@@ -168,7 +168,10 @@ class TchuTchuController(mapService: MapService) {
 
   /** Lets the computer player of a game think for a moment, then make its move. */
   private def scheduleBot(gameId: String): Unit =
-    botScheduler.schedule((() => runBot(gameId)): Runnable, 700L + scala.util.Random.nextInt(700), TimeUnit.MILLISECONDS)
+    botScheduler.schedule((() => runBot(gameId)): Runnable, botDelayMs + scala.util.Random.nextInt(botDelayMs.toInt + 1), TimeUnit.MILLISECONDS)
+
+  /** Thinking time of the computer player; TCHUTCHU_BOT_DELAY_MS=20 makes local end-to-end runs fast. */
+  private val botDelayMs: Long = sys.env.get("TCHUTCHU_BOT_DELAY_MS").flatMap(_.toLongOption).filter(_ >= 0).getOrElse(700L)
 
   private def runBot(gameId: String): Unit =
     try
