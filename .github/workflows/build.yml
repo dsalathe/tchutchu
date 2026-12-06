@@ -73,13 +73,23 @@ jobs:
         if: github.event_name != 'pull_request'
         run: gcloud auth configure-docker ${{ secrets.GCP_REGION }}-docker.pkg.dev --quiet
 
+      # Pull requests (Dependabot included) get no deploy secrets, so GAR_IMAGE
+      # would be an invalid name there; only list it when pushing.
+      - name: Select image names
+        id: images
+        run: |
+          {
+            echo 'list<<EOF'
+            echo "$GHCR_IMAGE"
+            if [ "${{ github.event_name }}" != "pull_request" ]; then echo "$GAR_IMAGE"; fi
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Extract Docker metadata
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: |
-            ${{ env.GHCR_IMAGE }}
-            ${{ env.GAR_IMAGE }}
+          images: ${{ steps.images.outputs.list }}
           tags: |
             type=ref,event=branch
             type=ref,event=tag
