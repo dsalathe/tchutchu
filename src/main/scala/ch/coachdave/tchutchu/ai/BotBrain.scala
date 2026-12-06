@@ -11,7 +11,15 @@ import scala.jdk.CollectionConverters.*
  * It plans the cheapest unclaimed paths for its open tickets, claims routes on those paths,
  * draws the colors those routes need, and takes more tickets once its tickets are done.
  */
-class BotBrain(map: GameMap):
+/** How hard the computer plays. Relaxed keeps fewer tickets, never asks for more, and plays a bit loosely. */
+enum BotLevel:
+  case Relaxed, Sharp
+
+object BotLevel:
+  def parse(s: String): BotLevel = values.find(_.toString.equalsIgnoreCase(s.trim)).getOrElse(Sharp)
+
+class BotBrain(map: GameMap, level: BotLevel = BotLevel.Sharp, rnd: scala.util.Random = scala.util.Random()):
+  private val relaxed = level == BotLevel.Relaxed
 
   /** A planned move, in the vocabulary of Game.updateGame (action + domain payload). */
   enum Move:
@@ -115,7 +123,7 @@ class BotBrain(map: GameMap):
   def chooseTickets(options: List[Ticket], min: Int, v: View): SortedBag[Ticket] =
     val budget = math.max(0, v.own.carCount - 2)
     val already = plan(v).map(_.length).sum
-    val candidates = (min to options.size).flatMap(options.combinations).toList
+    val candidates = (if relaxed then options.combinations(min).toList else (min to options.size).flatMap(options.combinations).toList)
     def score(subset: List[Ticket]): Double =
       val plans = subset.map(t => t -> (if isDone(t, v.ownRoutes) then Some((t.trips.map(_.points).max, Nil)) else ticketPlan(t, v)))
       val reachable = plans.collect { case (t, Some((pts, routes))) => (pts, routes) }
@@ -125,7 +133,8 @@ class BotBrain(map: GameMap):
       val points = reachable.map(_._1).sum + routes.map(_.claimPoints).sum * 0.3
       val overload = math.max(0.0, cars - 0.8 * budget)
       points - 2.2 * overload - 2 * unreachable
-    val best = candidates.maxBy(score)
+    // relaxed: any small hand of tickets will do
+    val best = if relaxed then candidates(rnd.nextInt(candidates.size)) else candidates.maxBy(score)
     SortedBag.of(best.asJava)
 
   // ---------- turns ----------
@@ -137,12 +146,15 @@ class BotBrain(map: GameMap):
     val canDraw = v.deckSize + v.discards >= 2
 
     val onPlan = claimable(target).toList
-    if onPlan.nonEmpty then
-      val r = onPlan.maxBy(r => (r.length, r.level == Route.Level.OVERGROUND))
+    // a relaxed player sometimes keeps collecting instead of building straight away
+    val dawdles = relaxed && canDraw && v.own.cards.size < 12 && rnd.nextDouble() < 0.45
+    if onPlan.nonEmpty && !dawdles then
+      // relaxed builds the easy short hops first and leaves the high-scoring long lines for later
+      val r = if relaxed then onPlan.minBy(_.length) else onPlan.maxBy(r => (r.length, r.level == Route.Level.OVERGROUND))
       return Move.Claim(r, cheapestCards(r, v, target))
 
     val anywhere = claimable(map.routes).toList
-    if v.endgame && anywhere.nonEmpty then
+    if !relaxed && v.endgame && anywhere.nonEmpty then
       val r = anywhere.filter(_.length <= v.own.carCount).maxBy(r => (r.length, r.level == Route.Level.OVERGROUND))
       return Move.Claim(r, cheapestCards(r, v, target))
 
@@ -162,13 +174,13 @@ class BotBrain(map: GameMap):
         val r = pool.maxBy(r => (useful(r), r.length, r.level == Route.Level.OVERGROUND))
         return Move.Claim(r, cheapestCards(r, v, target))
 
-    if openTickets == 0 && v.ticketsLeft >= 3 && v.own.carCount >= 14 then return Move.AskTickets
+    if !relaxed && openTickets == 0 && v.ticketsLeft >= 3 && v.own.carCount >= 14 then return Move.AskTickets
 
     if openTickets == 0 || target.isEmpty then
       // Nothing to build toward: score long routes, keep cards flowing.
       val long = anywhere.filter(_.length >= 3)
       if long.nonEmpty then
-        val r = long.maxBy(_.length)
+        val r = if relaxed then long(rnd.nextInt(long.size)) else long.maxBy(_.length)
         return Move.Claim(r, cheapestCards(r, v, target))
 
     if canDraw then Move.DrawCard(pickCard(v, target, first = true))
@@ -203,7 +215,8 @@ class BotBrain(map: GameMap):
     }
     val (bestScore, bestSlot) = scored.maxBy(_._1)
     val deckAvailable = v.deckSize + v.discards >= (if first then 2 else 1)
-    if bestScore >= 1 || !deckAvailable then bestSlot else Constants.DECK_SLOT
+    val blind = relaxed && deckAvailable && rnd.nextDouble() < 0.6
+    if (bestScore >= 1 && !blind) || !deckAvailable then bestSlot else Constants.DECK_SLOT
 
   /** Cheapest way to pay: fewest locomotives, then the color least needed elsewhere. */
   private def cheapestCards(route: Route, v: View, target: List[Route]): SortedBag[Card] =
