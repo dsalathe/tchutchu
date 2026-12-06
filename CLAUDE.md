@@ -40,14 +40,16 @@ Vue 3 Client ↔ WebSocket (STOMP/SockJS) ↔ TchuTchuController ↔ Game Engine
 **Key Backend Packages** (`src/main/scala/ch/coachdave/tchutchu/`):
 - `controller/` - Spring controllers; `TchuTchuController.scala` is the main WebSocket message handler
 - `game/` - Core game logic: `Game.scala` orchestrates turns, `GameState.scala` manages state machine, `ChMap.scala` defines the Swiss map, `GameMap.scala` wraps the board of a game (Swiss or generated)
-- `mapgen/` - OpenStreetMap map generator (`MapGenerator` balances the graph; `OsmRegionSource` fetches Nominatim/Overpass; `MapService` caches + gallery). Curated gallery maps: `src/main/resources/maps/`
+- `ai/` - Computer opponent: `BotBrain` (path planning, ticket choice, card draws) and `BotPlayer` (a `Player` the controller wakes on a scheduler; `PLAY_BOT` setup action)
+- `mapgen/` - OpenStreetMap map generator (`MapGenerator` balances the graph; `OsmRegionSource` fetches Nominatim/Overpass, with a Wikidata fallback for towns and peaks; `MapService` caches + gallery). Curated gallery maps: `src/main/resources/maps/`
 - `net/` - Serialization layer using custom binary protocol with Base64 encoding and delimiters (`;`, `:`, `,`). Routes/tickets are sent as indices into the game's map (`MapSerdes`); a generated board is sent once as JSON in a `MAP` message
 - `model/` - WebSocket message types
 
 **Frontend** (`src/frontend/src/`):
 - `store/index.js` - Vuex state management
 - `components/BoardGame.vue` - Main game board
-- `components/GameSetup.vue` - Game creation/joining
+- `components/GameSetup.vue` - Lobby: game creation/joining, board picker, play vs computer
+- `assets/styles/theme.css` - Design system ("alpine timetable": paper, slate boards, signal red; fonts self-hosted via @fontsource)
 
 **State Management:**
 - Immutable-style GameState with functional transformations
