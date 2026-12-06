@@ -41,6 +41,9 @@
       <g v-for="(r, i) in map.routes" :key="r.id" class="route" :class="{ clickable: interactive }"
          @click="interactive && $emit('route-click', r)">
         <title>{{ map.stations[r.from].name }} – {{ map.stations[r.to].name }}: {{ r.length }} {{ r.color.toLowerCase() }}{{ r.tunnel ? ' (tunnel)' : '' }}</title>
+        <line v-if="interactive && cars[i].length" class="hit" :x1="cars[i][0].x" :y1="cars[i][0].y"
+              :x2="cars[i][cars[i].length - 1].x" :y2="cars[i][cars[i].length - 1].y"
+              :stroke-width="cars[i][0].h * 2.2 + cars[i][0].w * 0.2"/>
         <rect v-for="(c, j) in cars[i]" :key="j"
               :x="c.x - c.w / 2" :y="c.y - c.h / 2" :width="c.w" :height="c.h" rx="1.8"
               :transform="`rotate(${c.angle} ${c.x} ${c.y})`"
@@ -122,5 +125,6 @@ export default {
   stroke-linejoin: round;
 }
 .route.clickable { cursor: pointer; }
+.hit { stroke: transparent; stroke-linecap: round; pointer-events: stroke; }
 .route.clickable:hover rect { filter: brightness(1.15); }
 </style>

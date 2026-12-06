@@ -424,4 +424,10 @@ body {
   .brand-name { font-size: 18px; }
   .nav-links a { padding: 4px 8px; font-size: 13px; }
 }
+@media (max-width: 760px) {
+  .site-header { flex-wrap: wrap; row-gap: 6px; padding: 8px 10px 4px; }
+  .nav-auth { margin-left: auto; }
+  .nav-links { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .nav-links a { white-space: nowrap; padding: 5px 10px; }
+}
 </style>

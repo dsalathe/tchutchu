@@ -217,4 +217,14 @@ export default {
   .confirmer { font-size: 10px; padding: .3em .9em; }
   .smallCard { height: 17px; width: 11px; margin: -5px 5px -6px 5px; }
 }
+@media (max-width: 760px) {
+  .selector { position: fixed; top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 55vh; resize: none; }
+  .item-head { padding: 8px 12px; }
+  .item-head h3 { font-size: 14px; }
+  .item-body { gap: 6px; padding: 10px; }
+  .itemChoice { font-size: 13px; padding: 8px 10px; }
+  .item-footer { padding: 0 10px 10px; }
+  .confirmer { font-size: 14px; padding: .45em 1.2em; }
+  .smallCard { height: 24px; width: 16px; margin: -4px 4px; }
+}
 </style>
