@@ -1,6 +1,6 @@
 # Curated gallery maps (generated with /api/maps/generate, one JSON file per line)
 switzerland-36-1.json
 bretagne-36-1.json
-tyrol-36-1.json
-scotland-36-1.json
-hokkaido-36-1.json
+tyrol-36-2.json
+scotland-36-2.json
+hokkaido-36-2.json
