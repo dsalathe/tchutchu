@@ -64,7 +64,7 @@ class OsmRegionSource(
       try json.readTree(res.body())
       catch case e: tools.jackson.core.JacksonException =>
         log.warn("Unreadable answer from {}: {}", req.uri().getHost, OsmRegionSource.snippet(res.body(), 600))
-        throw RegionSourceUnavailableException(s"${req.uri().getHost} returned an unreadable answer: ${OsmRegionSource.snippet(res.body())}", e)
+        throw RegionSourceUnavailableException(s"${req.uri().getHost} returned an unreadable answer: ${OsmRegionSource.snippet(res.body().replaceAll("(?s).*?Error</strong>:", "Error:"), 300)}", e)
     catch
       case e: RegionSourceUnavailableException => throw e
       case e: java.io.IOException =>
@@ -119,7 +119,12 @@ class OsmRegionSource(
           .header("Accept", "application/json")
           .header("Content-Type", "application/x-www-form-urlencoded")
           .POST(HttpRequest.BodyPublishers.ofString(body)).build()
-        try send(req)
+        try
+          val answer = send(req)
+          val remark = answer.path("remark").asString("")
+          if answer.path("elements").isEmpty && remark.nonEmpty then
+            throw RegionSourceUnavailableException(s"${req.uri().getHost} gave no data: ${OsmRegionSource.snippet(remark, 300)}")
+          answer
         catch case e: RegionSourceUnavailableException =>
           log.warn("Overpass endpoint {} failed ({})", url, e.getMessage)
           val all = failures :+ e.getMessage
