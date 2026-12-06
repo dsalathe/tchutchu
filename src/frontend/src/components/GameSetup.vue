@@ -1,78 +1,107 @@
 <template>
-  <div class="game-setup">
-    <form v-if="isFormNeeded" class="login-form" @submit.prevent="sendForm">
-      <h1>Setup</h1>
-    <div class="form-group">
-        <label for="nameInput">
-          <input v-model.trim="name" type="text" id="nameInput" autocomplete="off"
-         class="form-control" placeholder="Player Name" maxlength="25" required />
-          <span>Player Name</span>
+  <div class="lobby">
+    <section class="hero">
+      <p class="eyebrow">A two-player railway game · Switzerland and beyond</p>
+      <h1>Lay the tracks.<br/><span class="accent">Beat the timetable.</span></h1>
+      <p class="lede">
+        Collect wagon cards, claim routes between towns and finish your secret tickets before your rival does.
+        Play on the classic Swiss board or on a map generated from any region of the world.
+      </p>
+
+      <div class="modes" role="group" aria-label="How do you want to play?">
+        <button type="button" class="mode" :class="{ active: chosenMode === 'INIT_GAME' }" @click="createCustom">
+          <span class="mode-icon" aria-hidden="true">＋</span>
+          <span class="mode-title">Create a game</span>
+          <span class="mode-sub">Pick a board, share its name with a friend</span>
+        </button>
+        <button type="button" class="mode" :class="{ active: chosenMode === 'JOIN_SPECIFIC_GAME' }" @click="joinCustom">
+          <span class="mode-icon" aria-hidden="true">⇄</span>
+          <span class="mode-title">Join by name</span>
+          <span class="mode-sub">A friend gave you a game name</span>
+        </button>
+        <button type="button" class="mode" :class="{ active: chosenMode === 'JOIN_ANY_GAME' }" @click="joinAny">
+          <span class="mode-icon" aria-hidden="true">⚡</span>
+          <span class="mode-title">Quick match</span>
+          <span class="mode-sub">Play the next person who shows up</span>
+        </button>
+        <button v-if="canPlayBot" type="button" class="mode" :class="{ active: chosenMode === 'PLAY_BOT' }" @click="playBot">
+          <span class="mode-icon" aria-hidden="true">⚙</span>
+          <span class="mode-title">Play the computer</span>
+          <span class="mode-sub">Start right away against a bot</span>
+        </button>
+      </div>
+    </section>
+
+    <form v-if="isFormNeeded" class="setup panel" @submit.prevent="sendForm">
+      <div class="fields">
+        <label class="field">
+          <span>Your name</span>
+          <input v-model.trim="name" type="text" id="nameInput" autocomplete="off" placeholder="e.g. Ada" maxlength="25" required />
         </label>
-    </div>
-    <div v-if="isShortNameRequired" class="form-group">
-        <label for="shortNameInput">
-          <input v-model.trim="gameName" type="text" id="shortNameInput" class="form-control" autocomplete="off"
-         placeholder="Game Name" maxlength="15" required />
-         <span>Game Name</span>
+        <label v-if="isShortNameRequired" class="field">
+          <span>Game name</span>
+          <input v-model.trim="gameName" type="text" id="shortNameInput" autocomplete="off"
+                 :placeholder="chosenMode === 'INIT_GAME' ? 'e.g. gotthard' : 'Name your friend shared'" maxlength="15" required />
         </label>
-    </div>
-    <div v-if="chosenMode === 'INIT_GAME'" class="form-group board-choice">
-        <label><input type="radio" value="classic" v-model="board"/> Switzerland (classic board)</label>
-        <label><input type="radio" value="generated" v-model="board"/> Generated map</label>
-        <div v-if="board === 'generated'" class="generated-fields">
-          <input v-model.trim="mapRegion" class="form-control" placeholder="Region, e.g. Bretagne" maxlength="100" required/>
-          <input v-model.number="mapCities" class="form-control small" type="number" min="24" max="50" title="Cities"/>
-          <input v-model.number="mapSeed" class="form-control small" type="number" min="0" title="Seed"/>
-          <router-link :to="{ name: 'maps' }" class="browse">Browse maps</router-link>
+      </div>
+
+      <div v-if="choosesBoard" class="boards">
+        <p class="eyebrow">Board</p>
+        <div class="board-grid">
+          <button type="button" class="board-option" :class="{ selected: board === 'classic' }" @click="board = 'classic'">
+            <img src="/img/game/map.png" alt="" class="board-thumb classic"/>
+            <span class="board-name">Switzerland <em>classic</em></span>
+          </button>
+          <button v-for="m in curatedMaps" :key="m.id" type="button" class="board-option"
+                  :class="{ selected: board === m.id }" @click="board = m.id">
+            <TrainMap v-if="thumbs[m.id]" :map="thumbs[m.id]" thumbnail class="board-thumb"/>
+            <span v-else class="board-thumb placeholder"></span>
+            <span class="board-name">{{ shortTitle(m.title) }}</span>
+          </button>
+          <button type="button" class="board-option custom" :class="{ selected: board === 'generated' }" @click="board = 'generated'">
+            <span class="board-thumb placeholder globe" aria-hidden="true">🌍</span>
+            <span class="board-name">Any region…</span>
+          </button>
         </div>
-    </div>
-    <input id="send" class="submit-button" type="submit" :value="actionName"/>
+        <div v-if="board === 'generated'" class="generated-fields">
+          <label class="field grow"><span>Region</span>
+            <input v-model.trim="mapRegion" placeholder="e.g. Bretagne, Tyrol, Hokkaido" maxlength="100" required/>
+          </label>
+          <label class="field"><span>Towns</span>
+            <input v-model.number="mapCities" type="number" min="24" max="50" class="small"/>
+          </label>
+          <label class="field"><span>Seed</span>
+            <input v-model.number="mapSeed" type="number" min="0" class="small"/>
+          </label>
+          <router-link :to="{ name: 'maps' }" class="browse">Preview maps →</router-link>
+          <p class="hint">A new region takes up to two minutes to generate the first time.</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <input id="send" class="btn btn-primary" type="submit" :value="actionName"/>
+      </div>
     </form>
-    <div v-if="isWaiting" class="info">
-      <p>Waiting for a courageous player...</p>
-    </div>
-    <div v-if="isWaitingError" class="info">
-      <p>The server cannot find any game with this name. Are you sure you wrote it correctly?</p>
-    </div>
-    <div v-if="isGameNameConfirmed" class="info">
-      <p>Game created! Share your game name to your friend and start playing!</p>
-      <p>Game name: <strong>{{ chosenGameName }}</strong></p>
-    </div>
-    <div v-if="isGameNameRectified" class="info">
-      <p>Game created! However it seemed your game name was already taken...</p>
-      <p>Here is a new one: <strong>{{ chosenGameName }}</strong> </p>
-      <p>Share it with a friend and start playing!</p>
+
+    <div v-if="statusLines.length" class="status board" role="status">
+      <div class="status-head"><span class="dot-live"></span>{{ statusTitle }}</div>
+      <p v-for="(l, i) in statusLines" :key="i" v-html="l"></p>
     </div>
 
-    <div class="train-container">
-      <div class="track"></div>
-      <div :class="{train: true, leaving: hasChosenMode}">
-        <div class="front"></div>
-        <div class="wheels">
-          <div class="smallWheel" id="w1"></div>
-          <div class="smallWheel" id="w2"></div>
-          <div class="smallWheel" id="w3"></div>
-          <div class="smallWheel" id="w4"></div>
-          <div class="smallWheel" id="w5"></div>
-          <div class="smallWheel" id="w6"></div>
-          <div class="smallWheel" id="w7"></div>
-          <div class="smallWheel" id="w8"></div>
-          <div class="big"></div>
-        </div>
-        <div class="cord"></div>
-        <div class="coach" id="c1"><button @click="joinAny" class="coach-button">Join Any Game</button></div>
-        <div class="coach" id="c2"><button @click="joinCustom" class="coach-button">Join Custom Game</button></div>
-        <div class="coach" id="c3"><button @click="createCustom" class="coach-button">Create Custom Game</button></div>
-        <div class="steam" id="steam1"></div>
-        <div class="steam" id="steam2"></div>
-        <div class="steam" id="steam3"></div>
-        <div class="steam" id="steam4"></div>
-        <div class="steam" id="steam5"></div>
-        <div class="steam" id="steam6"></div>
-        <div class="steam" id="steam7"></div>
-        <div class="steam" id="steam8"></div>
-        <div class="steam" id="steam9"></div>
-        <div class="steam" id="steam10"></div>
+    <div class="rail" aria-hidden="true">
+      <div class="sleepers"></div>
+      <div class="loco" :class="{ leaving: dataSent }">
+        <svg viewBox="0 0 220 60">
+          <rect x="4" y="16" width="56" height="30" rx="6" fill="#2b383d"/>
+          <rect x="64" y="16" width="56" height="30" rx="6" fill="#da291c"/>
+          <rect x="124" y="10" width="70" height="36" rx="8" fill="#da291c"/>
+          <path d="M194 14h14a8 8 0 0 1 8 8v24h-22z" fill="#1d1b18"/>
+          <rect x="12" y="22" width="12" height="10" rx="2" fill="#ffc94a"/><rect x="30" y="22" width="12" height="10" rx="2" fill="#ffc94a"/>
+          <rect x="72" y="22" width="12" height="10" rx="2" fill="#fffaf1"/><rect x="90" y="22" width="12" height="10" rx="2" fill="#fffaf1"/>
+          <rect x="134" y="18" width="16" height="12" rx="2" fill="#fffaf1"/><rect x="156" y="18" width="16" height="12" rx="2" fill="#fffaf1"/>
+          <rect x="198" y="20" width="10" height="10" rx="2" fill="#ffc94a"/>
+          <g fill="#1d1b18"><circle cx="18" cy="50" r="6"/><circle cx="46" cy="50" r="6"/><circle cx="78" cy="50" r="6"/><circle cx="106" cy="50" r="6"/><circle cx="140" cy="50" r="6"/><circle cx="178" cy="50" r="6"/><circle cx="204" cy="50" r="6"/></g>
+        </svg>
       </div>
     </div>
   </div>
@@ -80,10 +109,13 @@
 
 <script>
 import { mapGetters } from 'vuex'
+import TrainMap from '@/components/TrainMap.vue'
 import { encodeMapSpec } from '@/maps/gameMap'
+import { fetchGallery, fetchMap } from '@/maps/api'
 
 export default {
-  props: ['sendSetupGame', 'state', 'chosenGameName'],
+  components: { TrainMap },
+  props: ['sendSetupGame', 'state', 'chosenGameName', 'canPlayBot'],
   data () {
     return {
       chosenMode: '',
@@ -94,7 +126,9 @@ export default {
       board: 'classic',
       mapRegion: '',
       mapCities: 36,
-      mapSeed: 1
+      mapSeed: 1,
+      curatedMaps: [],
+      thumbs: {}
     }
   },
   computed: {
@@ -108,17 +142,28 @@ export default {
     isShortNameRequired () {
       return this.chosenMode === 'INIT_GAME' || this.chosenMode === 'JOIN_SPECIFIC_GAME'
     },
+    choosesBoard () {
+      return this.chosenMode === 'INIT_GAME' || this.chosenMode === 'PLAY_BOT'
+    },
     isWaiting () {
       return this.dataSent && (this.chosenMode === 'JOIN_ANY_GAME' || (this.chosenMode === 'INIT_GAME' && this.chosenGameName === ''))
     },
     isWaitingError () {
       return this.dataSent && this.chosenMode === 'JOIN_SPECIFIC_GAME'
     },
-    isGameNameConfirmed () {
-      return this.state === 'ok'
+    statusTitle () {
+      if (this.state === 'ok' || this.state === 'nok') return 'Game created'
+      if (this.isWaitingError) return 'Not found'
+      return 'Waiting on platform 1'
     },
-    isGameNameRectified () {
-      return this.state === 'nok'
+    statusLines () {
+      const name = this.escape(this.chosenGameName)
+      if (this.state === 'ok') return [`Game name: <strong>${name}</strong>`, 'Share it with a friend. The game starts as soon as they join.']
+      if (this.state === 'nok') return [`That name was taken, so your game is <strong>${name}</strong>.`, 'Share it with a friend. The game starts as soon as they join.']
+      if (this.isWaitingError) return ['No game with that name is waiting. Check the spelling and try again.']
+      if (this.isWaiting && this.chosenMode === 'PLAY_BOT') return ['Your opponent is warming up the engine…']
+      if (this.isWaiting) return ['Looking for a courageous player…']
+      return []
     }
   },
   watch: {
@@ -143,27 +188,62 @@ export default {
       this.mapSeed = Number(seed) || 1
       this.createCustom()
     }
+    this.loadCurated()
   },
   methods: {
+    async loadCurated () {
+      try {
+        this.curatedMaps = (await fetchGallery()).filter(e => e.curated)
+        for (const e of this.curatedMaps) {
+          fetchMap(e.id).then(m => { this.thumbs = { ...this.thumbs, [e.id]: m } }).catch(() => {})
+        }
+        // A "play this map" link for a curated map selects its card
+        const match = this.curatedMaps.find(e => this.board === 'generated' && e.region === this.mapRegion && e.cities === this.mapCities && e.seed === this.mapSeed)
+        if (match) this.board = match.id
+      } catch (e) {
+        this.curatedMaps = []
+      }
+    },
+    shortTitle (title) {
+      return title.split(',')[0]
+    },
+    escape (s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+    },
     createCustom () {
       this.chosenMode = 'INIT_GAME'
-      this.actionName = 'Create'
+      this.actionName = 'Create game'
     },
     joinCustom () {
       this.chosenMode = 'JOIN_SPECIFIC_GAME'
-      this.actionName = 'Join'
+      this.actionName = 'Join game'
     },
     joinAny () {
       this.chosenMode = 'JOIN_ANY_GAME'
-      this.actionName = 'Join'
+      this.actionName = 'Find a match'
+    },
+    playBot () {
+      this.chosenMode = 'PLAY_BOT'
+      this.actionName = 'Start'
+    },
+    mapSpec () {
+      if (this.board === 'generated' && this.mapRegion !== '') {
+        return encodeMapSpec({ region: this.mapRegion, cities: this.mapCities, seed: this.mapSeed })
+      }
+      const curated = this.curatedMaps.find(m => m.id === this.board)
+      return curated ? encodeMapSpec({ region: curated.region, cities: curated.cities, seed: curated.seed }) : ''
     },
     sendForm () {
-      if (!this.chosenMode !== '' && this.name !== '' && (this.chosenMode === 'JOIN_ANY_GAME' || this.gameName !== '')) {
+      if (this.name !== '' && (!this.isShortNameRequired || this.gameName !== '')) {
         // Send player data as "name|pictureUrl" if picture is available
         const playerData = this.userPicture ? `${this.name}|${this.userPicture}` : this.name
-        let data = (btoa(unescape(encodeURIComponent(playerData))) + ' ' + this.gameName).trim()
-        if (this.chosenMode === 'INIT_GAME' && this.board === 'generated' && this.mapRegion !== '') {
-          data += ' ' + encodeMapSpec({ region: this.mapRegion, cities: this.mapCities, seed: this.mapSeed })
+        const encoded = btoa(unescape(encodeURIComponent(playerData)))
+        let data = (encoded + ' ' + this.gameName).trim()
+        if (this.chosenMode === 'INIT_GAME') {
+          const spec = this.mapSpec()
+          if (spec) data += ' ' + spec
+        } else if (this.chosenMode === 'PLAY_BOT') {
+          data = (encoded + ' ' + this.mapSpec()).trim()
         }
         this.sendSetupGame(this.chosenMode, data)
         this.dataSent = true
@@ -174,472 +254,168 @@ export default {
 </script>
 
 <style scoped>
-.board-choice { display: flex; flex-direction: column; gap: 4px; text-align: left; font-size: 14px; }
-.board-choice label { display: flex; gap: 6px; align-items: center; }
-.generated-fields { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.generated-fields .small { width: 70px; }
-.browse { font-size: 13px; }
-.game-setup {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  align-items: center;
-  background-image: linear-gradient(lightblue, white, lightgray)
-}
-
-.info {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border: 1px solid black;
-  border-radius: 10px;
-  padding: 10px;
-  box-shadow: 5px 5px #999;
-}
-
-p {
-  font-family: Helvetica, Arial, sans-serif;
-}
-
-/* FORM RELATED */
-
-.login-form {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 50px 40px;
-  animation: leave 1s linear forwards reverse;
-}
-
-h1 {
-  margin: 0 auto 40px;
-  font: 20px Helvetica;
-  text-transform: uppercase;
-  letter-spacing: 3px;
-}
-
-form label {
+.lobby {
   position: relative;
-  display: block;
-}
-form label input {
-  font-family: Helvetica, Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 26px 34px 120px;
+  min-height: 100%;
   box-sizing: border-box;
-  display: block;
-  border: none;
-  padding: 10px;
-  margin-bottom: 10px;
-  outline: none;
-  transition: all 0.2s ease-in-out;
-}
-form label input::placeholder {
-  transition: all 0.2s ease-in-out;
-  color: #999;
-  font-family: Helvetica, Arial, sans-serif;
-}
-form label input:focus, form label input.populated {
-  padding-top: 28px;
-  padding-bottom: 12px;
-}
-form label input:focus::placeholder, form label input.populated::placeholder {
-  color: transparent;
-}
-form label input:focus + span, form label input.populated + span {
-  opacity: 1;
-  top: 10px;
-}
-form label span {
-  color: #ee3016;
-  font: 13px Helvetica, Arial, sans-serif;
-  position: absolute;
-  top: 0px;
-  left: 20px;
-  opacity: 0;
-  transition: all 0.2s ease-in-out;
-}
-form input[type="submit"] {
-  transition: all 0.2s ease-in-out;
-  font: 18px Helvetica, Arial, sans-serif;
-  border: none;
-  background: #ee3016;
-  color: #fff;
-  padding: 16px 40px;
-}
-form input[type="submit"]:hover {
-  background: #be1006;
-}
-
-/* TRAIN RELATED */
-
-.train-container {
-  display:flex;
-  justify-content: center;
-  align-items: flex-end;
-  position: relative;
   overflow: hidden;
-  flex-grow: 1;
-  width: min(100%, 1340px); /* 400px */
 }
 
-.track {
-  position: absolute;
-  width: 100%;
-  height: 5px;
-  background-color: #422;
-  bottom: 20px;
+.hero h1 {
+  font-size: clamp(34px, 4.2vw, 64px);
+  margin: 6px 0 12px;
 }
+.hero .accent { color: var(--signal); }
+.lede { max-width: 640px; color: var(--ink-2); font-size: 17px; margin: 0 0 22px; }
 
-.track:before {
-  content:"";
-  position: absolute;
-  width: 10px;
-  height: 5px;
-  background-color: #422;
-  top: 4px;
-  box-shadow: 20px 0 #422, 40px 0 #422, 60px 0 #422, 80px 0 #422, 100px 0 #422, 120px 0 #422, 140px 0 #422, 160px 0 #422,
-  180px 0 #422, 200px 0 #422, 220px 0 #422, 240px 0 #422, 260px 0 #422, 280px 0 #422, 300px 0 #422, 320px 0 #422,
-  340px 0 #422, 360px 0 #422, 380px 0 #422, 400px 0 #422, 420px 0 #422, 440px 0 #422, 460px 0 #422, 480px 0 #422,
-  500px 0 #422, 520px 0 #422, 540px 0 #422, 560px 0 #422, 580px 0 #422, 600px 0 #422, 620px 0 #422, 640px 0 #422,
-  660px 0 #422, 680px 0 #422, 700px 0 #422, 720px 0 #422, 740px 0 #422, 760px 0 #422, 780px 0 #422, 800px 0 #422,
-  820px 0 #422, 840px 0 #422, 860px 0 #422, 880px 0 #422, 900px 0 #422, 920px 0 #422, 940px 0 #422, 960px 0 #422,
-  980px 0 #422, 1000px 0 #422, 1020px 0 #422, 1040px 0 #422, 1060px 0 #422, 1080px 0 #422, 1100px 0 #422, 1120px 0 #422,
-  1140px 0 #422, 1160px 0 #422, 1180px 0 #422, 1200px 0 #422, 1220px 0 #422, 1240px 0 #422, 1260px 0 #422, 1280px 0 #422,
-  1300px 0 #422, 1320px 0 #422, 1340px 0 #422, 1360px 0 #422, 1380px 0 #422, 1400px 0 #422, 1420px 0 #422, 1440px 0 #422,
-  -20px 0 #422, -40px 0 #422, -60px 0 #422, -80px 0 #422, -100px 0 #422, -120px 0 #422, -140px 0 #422;
-  animation: movetrack 3s linear infinite reverse;
+.modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  max-width: 980px;
 }
-
-@keyframes movetrack {
-  from {left:-100px;}
-  to {left:100px;}
+.mode {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  text-align: left;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 var(--ink);
+  cursor: pointer;
+  color: var(--ink);
+  font: inherit;
+  transition: transform .08s ease, box-shadow .08s ease, background-color .15s ease;
 }
-
-.train {
-  position: absolute;
-  width: 50px;
-  height: 30px;
-  border: 5px solid #333;
-  background-color: #DA291C;
-  border-radius: 0 10px 0 0;
-  bottom: 52.5px;
-  left: calc(50% + 225px);
-  animation: scale 1s linear infinite;
-}
-
-.leaving {
-  animation: leave 10s linear forwards;
-}
-
-.train:before {
-  content: "";
-  position: absolute;
-  border: 5px solid #333;
-  background-color: #335c67;
-  width: 35px;
-  height: 60px;
-  left: -45px; top: -35px;
-}
-
-.train:after {
-  content: "";
-  position: absolute;
-  border: 5px solid #333;
-  width: 100px;
-  height: 5px;
-  border-radius: 10px;
-  background-color: #fff3b0;
-  top: 30px;
-  left: -50px;
-}
-
-.front {
-  position: absolute;
-  border: 5px solid #333;
-  background-color: #aef9e0;
-  box-shadow: inset 2px -5px rgba(255, 255, 255, 0.3);
-  width: 20px;
-  height: 30px;
-  left: -37.5px;
-  top: -20px;
-}
-
-.front:before {
-  content: "";
-  position: absolute;
-  background-color: #333;
-  width: 15px;
-  height: 5px;
-  border-radius: 10px;
-  top: 25px;
-  left: 70px;
-  box-shadow: 0 10px #333, -50px -45px #333, -22px -41px #333, -11px -41px #333;
-}
-
-.front:after {
-  content: "";
-  position: absolute;
-  width: 12px;
-  height: 20px;
-  border: 5px solid #333;
-  left: 50px;
-  top: -16px;
-  background-color: #adb5bd;
-}
-
-.wheels {
-  position: absolute;
-  z-index: 1;
-}
-
-.smallWheel {
-  position: absolute;
-  border: 5px solid #333;
+.mode:hover { background: #fff; transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
+.mode:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.mode.active { background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 var(--signal); }
+.mode.active .mode-sub { color: #cfc6b6; }
+.mode-icon {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  width: 15px;
-  height: 15px;
-  top: 40px;
-  background-color: #e09f3e;
-  box-shadow: inset 2px 2px white;
-  z-index: 2;
-  animation: spin .25s infinite linear;
+  background: var(--signal);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
 }
+.mode-title { font-family: var(--font-display); font-weight: 800; font-size: 17px; }
+.mode-sub { font-size: 13px; color: var(--muted); }
 
-#w1 {
-  left: 30px;
+.setup {
+  max-width: 980px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: rise .25s ease-out;
 }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-#w2 {
+.fields { display: flex; flex-wrap: wrap; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.field.grow { flex: 1 1 220px; }
+.field input { min-width: 0; }
+.fields .field { flex: 1 1 240px; }
+.small { width: 90px; }
+
+.boards .eyebrow { margin: 0 0 8px; }
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+.board-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+  transition: border-color .15s ease, transform .15s ease;
+}
+.board-option:hover { border-color: var(--ink-2); transform: translateY(-2px); }
+.board-option.selected { border-color: var(--signal); box-shadow: 0 0 0 3px rgba(218, 41, 28, .18); background: #fff; }
+.board-thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; display: block; background: #dfe6e3; }
+.board-thumb.placeholder { display: grid; place-items: center; font-size: 34px; }
+.board-name { font-family: var(--font-display); font-weight: 700; font-size: 14px; text-align: left; padding: 0 2px; }
+.board-name em { font-style: normal; color: var(--muted); font-weight: 500; }
+
+.generated-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 14px; }
+.browse { font-weight: 600; padding-bottom: 10px; }
+.hint { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted); }
+
+.actions { display: flex; justify-content: flex-end; }
+.actions .btn { font-size: 17px; padding: .65em 1.6em; }
+
+.status {
+  max-width: 560px;
+  padding: 16px 20px;
+  animation: rise .25s ease-out;
+}
+.status-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--amber);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.status p { margin: 4px 0; font-size: 15px; }
+.status :deep(strong) { font-size: 22px; letter-spacing: .06em; }
+.dot-live { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+
+.rail {
+  position: absolute;
   left: 0;
+  right: 0;
+  bottom: 18px;
+  height: 64px;
+  pointer-events: none;
 }
-
-#w3 {
-  left: -310px;
-}
-
-#w4 {
-  left: -230px;
-}
-
-#w5 {
-  left: -175px;
-}
-
-#w6 {
-  left: -95px;
-}
-
-#w7 {
-  left: -365px;
-}
-
-#w8 {
-  left: -445px;
-}
-
-.big {
+.sleepers {
   position: absolute;
-  border: 5px solid #333;
-  border-radius: 50%;
-  width: 25px;
-  height: 25px;
-  background-color: #e09f3e;
-  box-shadow: inset 2px 2px white;
-  top: 30px;
-  left: -40px;
-  animation: spin .5s infinite linear;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 10px;
+  border-top: 3px solid var(--ink-2);
+  background: repeating-linear-gradient(90deg, var(--ink-2) 0 6px, transparent 6px 22px);
+  opacity: .55;
 }
-
-.cord {
+.loco {
   position: absolute;
-  width: 10px;
-  height: 5px;
-  background-color: #333;
-  top: 35px;
-  left: -59px;
-  z-index: 3;
+  bottom: 8px;
+  width: 240px;
+  animation: arrive 2.4s cubic-bezier(.2, .8, .2, 1) both;
+  left: calc(100% - 300px);
 }
-
-.cord:before {
-  content: "";
-  position: absolute;
-  height: 5px;
-  width: 70px;
-  background-color: #333;
-  top: 15px;
-  left: 35px;
-}
-
-.cord:after {
-  content: "";
-  position: absolute;
-  background-color: #333;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  top: 5px;
-  left: 29px;
-}
-
-.coach {
-  position: absolute;
-  width: 120px;
-  height: 70px;
-  border: 5px solid #333;
-  background-color: #9e2a2b;
-  bottom: -20px;
-}
-
-#c1 {
-  left: -185px;
-}
-
-#c1:before {
-  content: "";
-  position: absolute;
-  width: 10px;
-  height: 5px;
-  background-color: #333;
-  bottom: 5px;
-  left: -15px;
-}
-
-#c2 {
-  left: -320px;
-}
-
-#c2:before {
-  content: "";
-  position: absolute;
-  width: 10px;
-  height: 5px;
-  background-color: #333;
-  bottom: 5px;
-  left: -15px;
-}
-
-#c3 {
-  left: -455px;
-}
-
-#c1:after {
-  content: "";
-  position: absolute;
-  background-color: #333;
-  height: 5px;
-  width: 85px;
-  bottom: -11px;
-  left: 15px;
-  box-shadow: -135px 0 #333, -270px 0 #333;
-  z-index: 3;
-}
-
-@keyframes spin {
-  from {transform: rotate(0deg);}
-  to {transform: rotate(360deg);}
-}
-
-.steam {
-  position: absolute;
-  width: 20px;
-  height: 20px;
-  background-color: #fff;
-  border-radius: 50%;
-  opacity: 0;
-  top: -30px;
-  left: 25.5px;
-}
-
-@keyframes leave {
-  100% {transform: translateX(1340px);}
-}
-
-@keyframes up {
-  0% {transform: translateY(0) translateX(0) scale(0); opacity: 1;}
-  100% {transform: translateY(-110px) translateX(-80px) scale(1.5); opacity: 0.2;}
-}
-
-@keyframes upshift {
-  0% {transform: translateY(0) translateX(0) scale(0); opacity: 1;}
-  100% {transform: translateY(-110px) translateX(-65px) scale(1.5); opacity: 0.2;}
-}
-
-@keyframes scale {
-  0% {transform: scaleY(1);}
-  50% {transform: scaleY(0.98);}
-  100% {transform: scaleY(1);}
-}
-
-#steam1 {
-  animation: up 2.5s ease-out infinite;
-}
-
-#steam2 {
-  animation: up 1.7s ease-out infinite 1s;
-}
-
-#steam3 {
-  animation: up 3s ease-out infinite 0.3s;
-}
-
-#steam4 {
-  animation: up 2.1s ease-out infinite 1.5s;
-}
-
-#steam5 {
-  animation: up 2.3s ease-out infinite;
-}
-
-#steam6 {
-  animation: upshift 2.5s ease-out infinite 1.25s;
-}
-
-#steam7 {
-  animation: upshift 1.7s ease-out infinite 0.15s;
-}
-
-#steam8 {
-  animation: upshift 3s ease-out infinite 1.8s;
-}
-
-#steam9 {
-  animation: upshift 2.1s ease-out infinite 0.45s;
-}
-
-#steam10 {
-  animation: upshift 2.3s ease-out infinite 1.15s;
-}
-
-#s2:before {
-  content: "";
-  position: absolute;
-  left: 5px;
-  width: 15px;
-  height: 15px;
-  background-color: #fff;
-  border-radius: 50%;
-  top: 15px;
-}
-
-.coach-button {
-  background-color: red;
-  color: white;
-  width: 100%;
-  height: 100%;
-}
-
-.coach-button:hover {
-  background-color: #422;
-}
+.loco svg { width: 100%; display: block; }
+.loco.leaving { animation: depart 2.2s cubic-bezier(.6, 0, .9, .4) forwards; }
+@keyframes arrive { from { transform: translateX(-120vw); } to { transform: none; } }
+@keyframes depart { to { transform: translateX(120vw); } }
 
 @media (max-width: 1200px) {
-  .login-form {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0px 0px;
-  animation: leave 1s linear forwards reverse;
+  .lobby { padding: 12px 14px 90px; gap: 14px; }
+  .lede { font-size: 14px; }
+  .loco { width: 160px; left: calc(100% - 190px); }
 }
-}
-
 </style>

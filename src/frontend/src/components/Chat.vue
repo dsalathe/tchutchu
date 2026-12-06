@@ -12,36 +12,27 @@
 
     <div class="tab__content">
       <div v-for="(msg, i) in generalMessages" :key="i">
-        <tr><td :class="msg.style"> <span :class="msg.style">{{msg.author}}</span> :
-          <span v-for="(chunk,i) in splitContent(msg.content)" :key="i">&nbsp;
-            <Card v-if="isColor(chunk)" :color="getColor(chunk)" class="smallCard" />
-            <span v-else>{{ chunk }}</span>
-          </span> </td></tr>
+        <tr><td :class="msg.style"> <span :class="msg.style">{{msg.author}}</span>
+          <span v-for="(chunk,i) in splitContent(msg.content)" :key="i" class="msg-word"><Card v-if="isColor(chunk)" :color="getColor(chunk)" class="smallCard" /><template v-else>{{ chunk }}</template></span> </td></tr>
       </div>
     </div>
 
     <div class="tab__content">
       <div v-for="(msg, i) in gameMessage" :key="i">
-        <tr><td :class="msg.style"> <span :class="msg.style">{{msg.author}}</span> :
-          <span v-for="(chunk,i) in splitContent(msg.content)" :key="i">&nbsp;
-            <Card v-if="isColor(chunk)" :color="getColor(chunk)" class="smallCard" />
-            <span v-else>{{ chunk }}</span>
-          </span> </td></tr>
+        <tr><td :class="msg.style"> <span :class="msg.style">{{msg.author}}</span>
+          <span v-for="(chunk,i) in splitContent(msg.content)" :key="i" class="msg-word"><Card v-if="isColor(chunk)" :color="getColor(chunk)" class="smallCard" /><template v-else>{{ chunk }}</template></span> </td></tr>
       </div>
     </div>
 
     <div class="tab__content">
       <div v-for="(msg, i) in displayedMessages" :key="i">
-        <tr><td :class="msg.style"> <span :class="msg.style">{{msg.author}}</span> :
-          <span v-for="(chunk,i) in splitContent(msg.content)" :key="i">&nbsp;
-            <Card v-if="isColor(chunk)" :color="getColor(chunk)" class="smallCard" />
-            <span v-else>{{ chunk }}</span>
-          </span> </td></tr>
+        <tr><td :class="msg.style"> <span :class="msg.style">{{msg.author}}</span>
+          <span v-for="(chunk,i) in splitContent(msg.content)" :key="i" class="msg-word"><Card v-if="isColor(chunk)" :color="getColor(chunk)" class="smallCard" /><template v-else>{{ chunk }}</template></span> </td></tr>
       </div>
     </div>
     <form class="form-inline">
-      <input class="text-message" v-model="sendingMsg" type="text" placeholder="message... Try typing ':RED' !">
-      <button class="send-button" @click.prevent="send">Send</button>
+      <input class="text-message" v-model="sendingMsg" type="text" placeholder="Say hi… (try :RED or :LOCOMOTIVE)">
+      <button class="send-button" @click.prevent="send" aria-label="Send">➜</button>
     </form>
   </div>
 </template>
@@ -118,202 +109,113 @@ export default {
 </script>
 
 <style scoped>
-
-.infoMsg {
-  color: #444;
-}
-
-span.infoMsg {
-  font-weight: bold;
-}
-
-.chatMsg {
-  color: #999;
-}
-
-span.chatMsg {
-  font-weight: bold;
-  font-style: italic;
-}
-
 .tab-wrap {
-  transition: 0.3s box-shadow ease;
-  border-radius: 6px;
-  max-width: 100%;
   display: flex;
-  height: 100%;
   flex-wrap: wrap;
+  align-content: flex-start;
   position: relative;
-  list-style: none;
-  background-color: #fff;
-  /* margin: 40px 0; */
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
-}
- .tab-wrap:hover {
-  box-shadow: 0 12px 23px rgba(0, 0, 0, 0.23), 0 10px 10px rgba(0, 0, 0, 0.19);
-}
- .tab {
-  display: none;
-}
- .tab:checked:nth-of-type(1) ~ .tab__content:nth-of-type(1) {
-  opacity: 1;
-  transition: 0.5s opacity ease-in, 0.8s transform ease;
-  position: relative;
-  top: 0;
-  z-index: 100;
-  transform: translateY(0px);
-  text-shadow: 0 0 0;
-}
- .tab:checked:nth-of-type(2) ~ .tab__content:nth-of-type(2) {
-  opacity: 1;
-  transition: 0.5s opacity ease-in, 0.8s transform ease;
-  position: relative;
-  top: 0;
-  z-index: 100;
-  transform: translateY(0px);
-  text-shadow: 0 0 0;
-}
- .tab:checked:nth-of-type(3) ~ .tab__content:nth-of-type(3) {
-  opacity: 1;
-  transition: 0.5s opacity ease-in, 0.8s transform ease;
-  position: relative;
-  top: 0;
-  z-index: 100;
-  transform: translateY(0px);
-  text-shadow: 0 0 0;
-}
- .tab:first-of-type:not(:last-of-type) + label {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
- .tab:not(:first-of-type):not(:last-of-type) + label {
-  border-radius: 0;
-}
- .tab:last-of-type:not(:first-of-type) + label {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
- .tab:checked + label {
-  background-color: #fff;
-  box-shadow: 0 -1px 0 #fff inset;
-  cursor: default;
-}
- .tab:checked + label:hover {
-  box-shadow: 0 -1px 0 #fff inset;
-  background-color: #fff;
-}
- .tab + label {
-  box-shadow: 0 -1px 0 #eee inset;
-  border-radius: 6px 6px 0 0;
-  cursor: pointer;
-  display: block;
-  text-decoration: none;
-  color: #333;
-  flex-grow: 3;
-  text-align: center;
-  background-color: #f2f2f2;
-  user-select: none;
-  text-align: center;
-  transition: 0.3s background-color ease, 0.3s box-shadow ease;
-  height: 50px;
+  height: 100%;
   box-sizing: border-box;
-  padding: 15px;
+  padding: 8px;
+  background: var(--board);
+  border-radius: var(--radius);
+  border: 2px solid var(--ink);
+  overflow: hidden;
 }
- .tab + label:hover {
-  background-color: #f9f9f9;
-  box-shadow: 0 1px 0 #f4f4f4 inset;
-}
- .tab__content {
-  padding: 10px 25px;
-  background-color: transparent;
-  overflow-y: scroll;
-  height: calc(100% - 94px);
-  position: absolute;
-  width: 100%;
-  z-index: -1;
-  opacity: 0;
-  left: 0;
-  font-family: Helvetica, Arial, sans-serif;
-  transform: translateY(-3px);
+
+.tab { display: none; }
+
+.tab + label {
+  flex: 1;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #9fa9a8;
+  padding: 6px 4px;
   border-radius: 6px;
+  transition: background-color .15s ease, color .15s ease;
 }
+.tab + label:hover { color: #fff; }
+.tab:checked + label { background: var(--board-2); color: var(--amber); }
+
+.tab__content {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 44px;
+  bottom: 50px;
+  overflow-y: auto;
+  padding: 4px 6px;
+  opacity: 0;
+  z-index: -1;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: #e9e4d8;
+  scrollbar-width: thin;
+  scrollbar-color: #4b5a60 transparent;
+}
+.tab:checked:nth-of-type(1) ~ .tab__content:nth-of-type(1),
+.tab:checked:nth-of-type(2) ~ .tab__content:nth-of-type(2),
+.tab:checked:nth-of-type(3) ~ .tab__content:nth-of-type(3) {
+  opacity: 1;
+  z-index: 1;
+  transition: opacity .25s ease;
+}
+.tab__content tr { display: block; padding: 2px 0; border-bottom: 1px dashed rgba(255, 255, 255, .07); }
+.tab__content td { display: block; }
+
+.msg-word { display: inline-block; margin-left: .5ch; }
+span.infoMsg { color: var(--amber); font-weight: 600; }
+td.infoMsg { color: #e9e4d8; }
+span.chatMsg { color: #7fd3e0; font-weight: 600; }
+td.chatMsg { color: #cfd6d4; }
 
 .form-inline {
-  align-self: flex-end;
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
   display: flex;
-  width: 100%;
+  gap: 6px;
 }
-
 .text-message {
-  flex: 1 0 150px;
+  flex: 1;
+  min-width: 0;
+  background: var(--board-2);
+  color: #fff;
+  border: 1.5px solid #4b5a60;
+  font-size: 13px;
+  padding: 7px 10px;
 }
-
+.text-message::placeholder { color: #8b9696; }
 .send-button {
-  flex: 0 0 50px;
+  flex: none;
+  width: 38px;
+  border: none;
+  border-radius: 8px;
+  background: var(--signal);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
 }
-/* boring stuff */
- body {
-  font-family: 'Helvetica', sans-serif;
-  background-color: #e7e7e7;
-  color: #777;
-  padding: 30px 0;
-  font-weight: 300;
-}
- .container {
-  margin: 0 auto;
-  display: block;
-  max-width: 800px;
-}
- .container > *:not(.tab-wrap) {
-  padding: 0 80px;
-}
- h1, h2 {
-  margin: 0;
-  color: #444;
-  text-align: center;
-  font-weight: 400;
-}
- h2 {
-  font-size: 1em;
-  margin-bottom: 30px;
-}
- h3 {
-  font-weight: 400;
-}
- p {
-  line-height: 1.6;
-  margin-bottom: 20px;
-}
+.send-button:hover { background: var(--signal-dark); }
 
 .smallCard {
-  height: 35px;
-  width: 20px;
+  height: 30px;
+  width: 18px;
   rotate: 90deg;
-  margin: -7px 5px -14px 5px;
-  border: 1px solid black;
+  margin: -7px 5px -12px 5px;
 }
 
 @media (max-width: 1200px) {
-  body {
-    font-size: 10px;
-  }
-
-  .tab__content {
-    font-size: 10px;
-  }
-
-  .tab + label {
-    font-size: 12px;
-    padding: 5px;
-    height: 30px;
-  }
-
-  .smallCard {
-    height: 17px;
-    width: 10px;
-    rotate: 90deg;
-    margin: -3px 2px -7px 2px;
-    border: 1px solid black;
-  }
+  .tab__content { font-size: 10px; top: 34px; bottom: 40px; }
+  .tab + label { font-size: 9px; padding: 3px; }
+  .text-message { font-size: 11px; padding: 4px 6px; }
+  .smallCard { height: 17px; width: 10px; margin: -3px 2px -7px 2px; }
 }
 </style>

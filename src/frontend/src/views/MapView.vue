@@ -2,25 +2,25 @@
   <div class="map-view">
     <router-link :to="{ name: 'maps' }" class="back">← Map generator</router-link>
     <div v-if="loading" class="status">
-      <p>Fetching OpenStreetMap data for <strong>{{ $route.query.region }}</strong> and building the network…</p>
-      <p class="hint">A new region can take up to a minute.</p>
+      <p><span class="spinner"></span>Fetching map data for <strong>{{ $route.query.region }}</strong> and building the network…</p>
+      <p class="hint">A new region can take up to two minutes the first time. After that it opens instantly.</p>
     </div>
     <p v-else-if="error" class="status error">{{ error }}</p>
     <template v-else-if="map">
       <h1>{{ map.title }}</h1>
       <div class="layout">
-        <div class="board">
+        <div class="map-frame">
           <TrainMap :map="map" :highlightStations="highlight" :focusRoutes="null"/>
         </div>
         <aside>
           <div class="actions">
-            <button class="play" @click="play">Play on this map</button>
-            <button @click="reroll">New seed</button>
-            <button @click="copyLink">{{ copied ? 'Link copied' : 'Copy share link' }}</button>
-            <button @click="downloadSvg">Download SVG</button>
+            <button class="btn btn-primary" @click="play">Play on this map</button>
+            <button class="btn btn-small" @click="reroll">New seed</button>
+            <button class="btn btn-small" @click="copyLink">{{ copied ? 'Link copied' : 'Copy share link' }}</button>
+            <button class="btn btn-small" @click="downloadSvg">Download SVG</button>
           </div>
           <h3>Balance</h3>
-          <ul class="stats">
+          <ul class="stats board">
             <li>{{ map.stations.length }} cities, {{ map.stats.routeCount }} routes, {{ map.stats.totalLength }} car slots</li>
             <li>{{ map.stats.doubleRoutes }} double routes, {{ map.stats.tunnels }} tunnels</li>
             <li>Average connections per city: {{ map.stats.averageDegree }}</li>
@@ -34,7 +34,7 @@
             </div>
           </div>
           <h3>Tickets ({{ map.tickets.length }})</h3>
-          <ul class="tickets">
+          <ul class="tickets board">
             <li v-for="(t, i) in sortedTickets" :key="i" @mouseenter="highlight = [t.from, t.to]" @mouseleave="highlight = []">
               {{ map.stations[t.from].name }} – {{ map.stations[t.to].name }} <b>{{ t.points }}</b>
             </li>
@@ -96,7 +96,7 @@ export default {
       setTimeout(() => { this.copied = false }, 2000)
     },
     downloadSvg () {
-      const svg = this.$el.querySelector('.board svg')
+      const svg = this.$el.querySelector('.map-frame svg')
       const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' })
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
@@ -109,26 +109,30 @@ export default {
 </script>
 
 <style scoped>
-.map-view { max-width: 1400px; margin: 0 auto; padding: 0 16px 40px; text-align: left; }
-.back { color: #AA291C; text-decoration: none; }
-h1 { color: #AA291C; margin: 8px 0 12px; }
-.layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-.board { flex: 1 1 640px; min-width: 0; }
-aside { flex: 1 1 260px; max-width: 360px; font-size: 14px; }
-.actions { display: flex; flex-wrap: wrap; gap: 6px; }
-button { cursor: pointer; border: 1px solid #aaa; background: white; border-radius: 4px; padding: 6px 10px; }
-button.play { background: #AA291C; color: white; border-color: #AA291C; }
-.stats { padding-left: 18px; margin: 4px 0; }
-.bars { display: flex; flex-direction: column; gap: 3px; }
-.bar-row { display: grid; grid-template-columns: 14px 1fr 28px; gap: 6px; align-items: center; }
-.swatch { width: 12px; height: 12px; border: 1px solid #555; border-radius: 2px; }
-.bar { height: 10px; border: 1px solid #777; border-radius: 2px; }
+.map-view { max-width: 1440px; margin: 0 auto; padding: 8px 28px 40px; text-align: left; }
+.back { font-weight: 600; text-decoration: none; }
+h1 { font-size: clamp(28px, 3vw, 42px); margin: 8px 0 16px; }
+h3 { font-size: 17px; margin: 20px 0 8px; }
+.layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.map-frame { flex: 1 1 640px; min-width: 0; border: 2px solid var(--ink); border-radius: var(--radius); overflow: hidden; box-shadow: 4px 4px 0 var(--ink); }
+.map-frame :deep(svg) { display: block; }
+aside { flex: 1 1 280px; max-width: 380px; font-size: 14px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.stats { list-style: none; padding: 10px 14px; margin: 4px 0 10px; }
+.stats li { padding: 2px 0; }
+.bars { display: flex; flex-direction: column; gap: 4px; }
+.bar-row { display: grid; grid-template-columns: 14px 1fr 28px; gap: 8px; align-items: center; font-family: var(--font-mono); font-size: 12px; }
+.swatch { width: 12px; height: 12px; border: 1.5px solid var(--ink); border-radius: 3px; }
+.bar { height: 10px; border: 1.5px solid var(--ink); border-radius: 3px; }
 .num { text-align: right; }
-.tickets { list-style: none; padding: 0; max-height: 360px; overflow: auto; columns: 1; }
-.tickets li { padding: 2px 4px; cursor: default; border-radius: 3px; }
-.tickets li:hover { background: #ffe9a8; }
-.params { color: #777; font-size: 12px; }
-.status { padding: 40px 0; }
-.hint { color: #777; }
-.error { color: #b00020; }
+.tickets { list-style: none; padding: 8px 10px; max-height: 380px; overflow: auto; }
+.tickets li { display: flex; justify-content: space-between; padding: 3px 6px; cursor: default; border-radius: 4px; }
+.tickets li b { color: var(--amber); }
+.tickets li:hover { background: var(--board-2); }
+.params { color: var(--muted); font-size: 12px; }
+.status { padding: 40px 0; font-size: 17px; }
+.hint { color: var(--muted); font-size: 14px; }
+.error { color: var(--signal-dark); }
+.spinner { display: inline-block; width: 14px; height: 14px; margin-right: 10px; border: 3px solid var(--line); border-top-color: var(--signal); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; }
+@keyframes spin { to { transform: rotate(360deg); } }
 </style>

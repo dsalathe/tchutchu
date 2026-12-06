@@ -111,7 +111,7 @@ export default {
   width: 100%;
   height: auto;
   display: block;
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: 'Bricolage Grotesque', 'Trebuchet MS', 'Segoe UI', sans-serif;
   border-radius: 6px;
 }
 .label {

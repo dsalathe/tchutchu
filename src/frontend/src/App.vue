@@ -1,11 +1,22 @@
 <template>
-  <nav>
-    <div class="nav-links">
-      <router-link to="/">Game</router-link> |
-      <router-link to="/rules">How to play</router-link> |
-      <router-link to="/maps">Maps</router-link> |
+  <header class="site-header">
+    <router-link to="/" class="brand" aria-label="TchuTchu home">
+      <svg class="brand-mark" viewBox="0 0 48 32" aria-hidden="true">
+        <rect x="2" y="8" width="30" height="16" rx="4" fill="#da291c"/>
+        <rect x="30" y="4" width="14" height="20" rx="3" fill="#1d1b18"/>
+        <rect x="33" y="8" width="8" height="6" rx="1.5" fill="#ffc94a"/>
+        <rect x="7" y="12" width="7" height="6" rx="1.5" fill="#fffaf1"/>
+        <rect x="18" y="12" width="7" height="6" rx="1.5" fill="#fffaf1"/>
+        <circle cx="10" cy="27" r="3.4" fill="#1d1b18"/><circle cx="24" cy="27" r="3.4" fill="#1d1b18"/><circle cx="38" cy="27" r="3.4" fill="#1d1b18"/>
+      </svg>
+      <span class="brand-name">TchuTchu</span>
+    </router-link>
+    <nav class="nav-links">
+      <router-link to="/">Play</router-link>
+      <router-link to="/maps">Maps</router-link>
+      <router-link to="/rules">How to play</router-link>
       <router-link to="/technical">Behind the scenes</router-link>
-    </div>
+    </nav>
     <div class="nav-auth">
       <dsalathe-badge-long
         v-if="isAuthenticated && user"
@@ -17,11 +28,11 @@
         current-app="tchutchu"
         :environment="isDev ? 'dev' : 'prod'"
       ></dsalathe-badge-long>
-      <button v-else @click="login" class="login-btn">
-        Sign In
+      <button v-else @click="login" class="btn btn-small login-btn">
+        Sign in
       </button>
     </div>
-  </nav>
+  </header>
   <router-view
     :sendRequest="sendRequest"
     :inGame="inGame"
@@ -55,8 +66,9 @@
     :updatedStateCount="updatedState"
     :isGameOver="isGameOver"
     :generatedMap="generatedMap" />
-  <footer>TchuTchu is a non-profit, open-source railway board game, originally built as a learning project on top of the EPFL CS-108 <em>tCHu</em> course material.
-  Source code available on <a href="https://github.com/dsalathe/tchutchu">github</a>.
+  <footer class="site-footer">
+    <span>TchuTchu is a non-profit, open-source railway board game, first built as a learning project on the EPFL CS-108 <em>tCHu</em> course material.</span>
+    <span>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://www.wikidata.org">Wikidata</a> · <a href="https://github.com/dsalathe/tchutchu">Source on GitHub</a></span>
   </footer>
   <Debug
   v-if="isDev"
@@ -327,25 +339,62 @@ body {
   overscroll-behavior: contain;
 }
 #app {
-  margin: 0 auto 20px;
-  background-color: #fff;
-  border: 1px solid #e5e5e5;
-  -webkit-border-radius: 5px;
-  -moz-border-radius: 5px;
-  border-radius: 5px;
+  margin: 0 auto;
   max-width: 1720px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-nav {
-  padding: 20px 30px;
+#app > * {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.site-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 24px;
+  padding: 14px 28px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.brand:hover { color: var(--ink); }
+.brand-mark { width: 44px; height: 30px; transition: transform .3s ease; }
+.brand:hover .brand-mark { transform: translateX(4px); }
+.brand-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: -0.03em;
 }
 
 .nav-links {
-  text-align: center;
   flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.nav-links a {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink-2);
+  text-decoration: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  transition: background-color .15s ease, color .15s ease;
+}
+.nav-links a:hover { background: var(--paper-2); color: var(--ink); }
+.nav-links a.router-link-exact-active {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .nav-auth {
@@ -353,53 +402,28 @@ nav {
   align-items: center;
 }
 
-.login-btn {
-  background-color: #DA291C;
-  color: white;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-weight: bold;
-  transition: background-color 0.2s;
+.site-footer {
+  margin-top: auto;
+  padding: 28px 28px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px dashed var(--line);
 }
-
-.login-btn:hover {
-  background-color: #b8231a;
-}
-
-nav a {
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-nav a.router-link-exact-active {
-  color: #DA291C;
-}
-
-footer {
-  margin-top: 50px;
-  font-style: italic;
-  font-size: smaller;
-  text-align: center;
-  color: #666;
-  background-color: #f8f8f8;
-  border: 1px solid #ccc;
-  border-radius: 5px;
-  padding: 5px;
-}
+.site-footer a { color: var(--ink-2); }
 
 @media (max-width: 1200px) {
-  #app {
-    display: flex;
-    flex-direction: column-reverse;
-  }
-
   #main-content {
     display: none;
   }
-  footer {
+  .site-footer {
     display: none;
   }
+  .site-header { padding: 6px 12px; gap: 10px; }
+  .brand-name { font-size: 18px; }
+  .nav-links a { padding: 4px 8px; font-size: 13px; }
 }
 </style>

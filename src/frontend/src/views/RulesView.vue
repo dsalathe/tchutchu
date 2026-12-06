@@ -1,132 +1,101 @@
 <template>
   <div class="rules">
-    <h1>Rules of TchuTchu</h1>
-    <p>
-      Welcome to TchuTchu, a railway route-building game played across Switzerland. If you already know other route-building train games,
-      you might be interested to jump in directly to the chapter <strong><a href="#diff">Rules that may surprise you</a></strong>.
-    </p>
-    <h3>Goal</h3>
-    <p>
-      Players will play one after another and try to connect cities by seizing routes. Each seized route worths points.
-      To know which cities a player has to connect, there are tickets that reward the player for some specific connections.
-      The hardest the trail, the highest the points. Finally, the player with the longest route has bonus points. The player with the highest score wins.
-    </p>
-    <h3>Actions</h3>
-    <p>At the beginning, you have to select at least 3 tickets among 5.</p>
-    <p>During the rest of the game, when it is your turn you will have 3 possible actions:</p>
-    <ul>
-      <li>Draw 2 cards.</li>
-      <li>Draw 3 tickets and keep at least 1.</li>
-      <li>Seize a route</li>
-    </ul>
-    <h4>Cards</h4>
-    <p>
-      There exists eight colors of cards: <Card color="BLACK" class="smallCard"/><Card color="VIOLET" class="smallCard"/>
-      <Card color="BLUE" class="smallCard"/><Card color="GREEN" class="smallCard"/>
-      <Card color="YELLOW" class="smallCard"/><Card color="ORANGE" class="smallCard"/>
-      <Card color="RED" class="smallCard"/><Card color="WHITE" class="smallCard"/>,
-      and one extra special card: <Card color="LOCOMOTIVE" class="smallCard"/>.
-      They can be taken by drawing them on the side. 5 cards are up front and one slot is reserved for the deck.
-      If a player decides to draw a card directly from the deck, it is not revealed to other players.
-    </p>
-    <h4>Routes</h4>
-    <p>
-      Colored wagons can be used to seize routes from the same color. You need one card per segment of the route.
-      If the route has a dotted border, it means that this route is a tunnel.
-      To seize a tunnel, you might also use <Card color="LOCOMOTIVE" class="smallCard"/>. However, tunnels are risky.
-      The game will reveal 3 additional cards and the player has to pay one additional card for each card of the same color and for each <Card color="LOCOMOTIVE" class="smallCard"/>.
-      If the player can't or doesn't want to, the operation is canceled: the player gets its cards back and its turn is over.
-      Finally, a gray route can be taken with any colors, but they have to be of the same.
-    </p>
+    <header class="intro">
+      <p class="eyebrow">How to play · 5 minute read</p>
+      <h1>Connect towns. Finish tickets.<br/>Have the most points when the wagons run out.</h1>
+      <p class="lede">
+        TchuTchu is a two-player railway game. Each player has <strong>40 wagons</strong> and secret <strong>tickets</strong>
+        that ask them to link two towns. You claim routes with matching wagon cards, and every route scores points.
+        Already know route-building train games? Jump to <a href="#surprises">the rules that may surprise you</a>.
+      </p>
+    </header>
 
-    <h4>Tickets</h4>
-    <p>
-      A ticket is a pair of city a player has to connect. If succeeded, the player will be rewarded the points written on the ticket.
-      On the contrary, the player might be penalized by the same amount of points. There are three different kind of tickets: city-to-city tickets,
-      city-to-country or country-to-country tickets.
-    </p>
+    <section>
+      <h2><span class="num">1</span>Setup</h2>
+      <p>Each player is offered 5 tickets and keeps at least 3. The first player is chosen at random.
+        Five wagon cards lie face up next to the board; the rest form the deck.</p>
+    </section>
 
-    <h3>Score computation</h3>
-    <h4>Routes</h4>
-    Routes are rewarded given their length. The following table gives the exact points:
-    <table>
-      <tr>
-        <td>
-          <Card color="BLACK" class="smallCard"/>
-        </td>
-        <td>
-          1
-        </td>
-      </tr>
-      <tr>
-        <td>
-          <Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/>
-        </td>
-        <td>
-          2
-        </td>
-      </tr>
-      <tr>
-        <td>
-          <Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/>
-        </td>
-        <td>
-          4
-        </td>
-      </tr>
-      <tr>
-        <td>
-          <Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/>
-        </td>
-        <td>
-          7
-        </td>
-      </tr>
-      <tr>
-        <td>
-          <Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/>
-        </td>
-        <td>
-          10
-        </td>
-      </tr>
-      <tr>
-        <td>
-          <Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/><Card color="BLACK" class="smallCard"/>
-        </td>
-        <td>
-          15
-        </td>
-      </tr>
-    </table>
+    <section>
+      <h2><span class="num">2</span>On your turn, do one thing</h2>
+      <div class="choices">
+        <div class="choice panel">
+          <h3>Draw 2 cards</h3>
+          <p>Take face-up cards or blind cards from the deck, in any mix. A face-up card is replaced right away.</p>
+          <div class="cards"><Card color="BLUE"/><Card color="RED"/></div>
+        </div>
+        <div class="choice panel">
+          <h3>Claim a route</h3>
+          <p>Pay one card of the route's color per segment, then place your wagons on it and score it at once.</p>
+          <div class="cards"><Card color="GREEN"/><Card color="GREEN"/><Card color="GREEN"/></div>
+        </div>
+        <div class="choice panel">
+          <h3>Draw tickets</h3>
+          <p>Look at 3 new tickets and keep at least 1. More tickets mean more points, or more penalties.</p>
+          <div class="tickets-mini board"><span>Bern → Lugano</span><strong>12</strong></div>
+        </div>
+      </div>
+    </section>
 
-    <h4>Tickets</h4>
-    <p>
-      As explained in the Tickets section, tickets might rewards or penalizes the player. Concerning city-to-country and country-to-country tickets,
-      if more than one possibility is fullfiled, the player earns the highest reward amongst them.
-      On the contrary, if none of the possibilities is connected, the player only loses the least possible points written on the ticket.
-    </p>
+    <section>
+      <h2><span class="num">3</span>Cards and routes</h2>
+      <p>There are eight wagon colors
+        <span class="inline-cards"><Card v-for="c in colors" :key="c" :color="c" class="smallCard"/></span>
+        and one special card, the locomotive <Card color="LOCOMOTIVE" class="smallCard"/>.</p>
+      <ul>
+        <li><strong>Colored routes</strong> need cards of exactly that color.</li>
+        <li><strong>Gray routes</strong> take any color, as long as all cards are the same color.</li>
+        <li><strong>Tunnels</strong> have a dashed border. You may add locomotives to pay for them. After you pay, 3 cards
+          are revealed from the deck: for each one that matches your color, or is a locomotive, you must pay one more card.
+          If you can't or don't want to, you get your cards back and your turn ends.</li>
+      </ul>
+    </section>
 
-    <h4>Longest route</h4>
-    <p>
-      10 bonus points are attributed to the player with the longest route. It is possible to go through the same city twice or more, but each segment of route
-      can only be used once.
-    </p>
+    <section>
+      <h2><span class="num">4</span>Scoring</h2>
+      <div class="scoring">
+        <table class="points board">
+          <thead><tr><th>Route length</th><th>Points</th></tr></thead>
+          <tbody>
+            <tr v-for="(p, len) in points" :key="len">
+              <td><span class="seg" v-for="k in len + 1" :key="k"></span></td>
+              <td><strong>{{ p }}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        <div>
+          <h3>Tickets</h3>
+          <p>At the end, each ticket whose towns you connected with your own routes adds its points. Each unfinished ticket
+            subtracts them. On the classic board, some tickets name a country instead of a town: you score the best
+            connection you made, or lose the smallest value if you made none.</p>
+          <h3>Longest route</h3>
+          <p>The player with the longest continuous line of routes gets <strong>10 bonus points</strong>. The line may pass
+            through a town more than once, but uses each route only once.</p>
+        </div>
+      </div>
+    </section>
 
-    <h3>Last turn</h3>
-    <p>
-      When a player only has 0, 1 or 2 wagons, every other player can only play a last time.
-    </p>
+    <section>
+      <h2><span class="num">5</span>The last turn</h2>
+      <p>When a player has 2 wagons or fewer left, every player plays one final turn. Then tickets and the longest route
+        are counted and the highest score wins.</p>
+    </section>
 
-    <h3 id="diff">Rules that may surprise you</h3>
-    <ul>
-      <li>It is possible to draw face-up <Card color="LOCOMOTIVE" class="smallCard"/> twice.</li>
-      <li><Card color="LOCOMOTIVE" class="smallCard"/> can however only be used when seizing a tunnel</li>
-      <li>More than 2 <Card color="LOCOMOTIVE" class="smallCard"/> can stay among the 5 face-up cards.</li>
-      <li>It is allowed to use both routes of double-routes in 2-player mode.</li>
-      <li>It is also allowed for a player to seize both of the double-route.</li>
-    </ul>
+    <section id="surprises" class="surprises panel">
+      <h2>Rules that may surprise you</h2>
+      <ul>
+        <li>You may take a face-up locomotive <Card color="LOCOMOTIVE" class="smallCard"/> and still draw a second card.</li>
+        <li>Locomotives can only be spent on tunnels.</li>
+        <li>More than two locomotives can stay among the five face-up cards.</li>
+        <li>Both routes of a double route can be used in a two-player game, even by the same player.</li>
+      </ul>
+    </section>
 
+    <section>
+      <h2>Playing on a generated map</h2>
+      <p>Maps from the <router-link to="/maps">map generator</router-link> follow the same rules. Tickets always link
+        two towns and are worth the length of their shortest route. Every town appears on at least one ticket.</p>
+    </section>
   </div>
 </template>
 
@@ -134,35 +103,62 @@
 import Card from '@/components/GameCard.vue'
 
 export default {
-  components: { Card }
+  components: { Card },
+  data () {
+    return {
+      colors: ['BLACK', 'VIOLET', 'BLUE', 'GREEN', 'YELLOW', 'ORANGE', 'RED', 'WHITE'],
+      points: [1, 2, 4, 7, 10, 15]
+    }
+  }
 }
-
 </script>
 
 <style scoped>
-h1 {
-  color: #AA291C;
+.rules {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 16px 28px 40px;
 }
-h3 {
-  color: #DA291C;
-}
-h4 {
-  color: #FA392C;
-}
-.smallCard {
-  height: 35px;
-  width: 20px;
-  rotate: 90deg;
-  margin: -7px 10px -14px 10px;
-  border: 1px solid black;
-}
+.intro h1 { font-size: clamp(30px, 3.4vw, 46px); margin: 8px 0 14px; }
+.lede { font-size: 17px; color: var(--ink-2); max-width: 760px; }
 
-a {
-  text-decoration: none;
+section { margin-top: 38px; }
+h2 { display: flex; align-items: center; gap: 12px; font-size: 26px; margin: 0 0 12px; }
+.num {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--signal);
+  color: #fff;
+  font-size: 17px;
 }
+h3 { font-size: 18px; margin: 0 0 6px; }
+p, li { font-size: 16px; color: var(--ink-2); }
+li { margin: 6px 0; }
 
-a:visited {
-  color: black;
-  text-decoration: none;
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.choice { padding: 16px; display: flex; flex-direction: column; }
+.choice p { font-size: 14px; flex: 1; }
+.cards { display: flex; gap: 2px; }
+.cards :deep(.game-card) { height: 60px; width: 40px; }
+.tickets-mini { display: flex; justify-content: space-between; padding: 8px 12px; }
+
+.inline-cards { white-space: nowrap; }
+.smallCard { height: 28px; width: 19px; margin: 0 2px; }
+
+.scoring { display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: start; }
+.points { border-collapse: separate; border-spacing: 0; width: 100%; padding: 8px 14px; }
+.points th { text-align: left; font-weight: 400; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #9fa9a8; padding: 4px 0 8px; }
+.points th:last-child, .points td:last-child { text-align: right; }
+.points td { padding: 5px 0; border-top: 1px dashed rgba(255, 255, 255, .1); }
+.seg { display: inline-block; width: 18px; height: 9px; margin-right: 3px; border-radius: 2px; background: var(--amber); }
+
+.surprises { padding: 18px 22px; background: var(--card); }
+.surprises h2 { font-size: 22px; }
+
+@media (max-width: 800px) {
+  .choices, .scoring { grid-template-columns: 1fr; }
 }
 </style>

@@ -1,47 +1,20 @@
 <template>
 <div class="player-state">
-  <div class="tickets-container">
-    <div v-for="ticket in tickets" :key="ticket.id" class="ticket">
-      <tr><td>{{ ticket.display }}</td></tr>
+  <div class="tickets-container board">
+    <div class="tickets-head"><span>Your tickets</span><span>pts</span></div>
+    <div v-for="t in parsedTickets" :key="t.id" class="ticket">
+      <span v-if="t.from" class="route-name">{{ t.from }} <span class="arrow">→</span> {{ t.to }}</span>
+      <span v-else class="route-name">{{ t.display }}</span>
+      <span v-if="t.points" class="pts">{{ t.points }}</span>
     </div>
+    <p v-if="!tickets.length" class="empty">No tickets yet</p>
   </div>
   <div class="cards-container">
-    <div v-if="blacks" class="card">
-      <div class="number"> {{ blacks > 1 ? blacks : '' }} </div>
-      <Card color="BLACK" />
+    <div v-for="h in hand" :key="h.color" class="card">
+      <Card :color="h.color" />
+      <span v-if="h.count > 1" class="number">×{{ h.count }}</span>
     </div>
-    <div v-if="violets" class="card">
-      <div class="number"> {{ violets > 1 ? violets : '' }} </div>
-      <Card color="VIOLET" />
-    </div>
-    <div v-if="blues" class="card">
-      <div class="number"> {{ blues > 1 ? blues : '' }} </div>
-      <Card color="BLUE" />
-    </div>
-    <div v-if="greens" class="card">
-      <div class="number"> {{ greens > 1 ? greens : '' }} </div>
-      <Card color="GREEN" />
-    </div>
-    <div v-if="yellows" class="card">
-      <div class="number"> {{ yellows > 1 ? yellows : '' }} </div>
-      <Card color="YELLOW" />
-    </div>
-    <div v-if="oranges" class="card">
-      <div class="number"> {{ oranges > 1 ? oranges : '' }} </div>
-      <Card color="ORANGE" />
-    </div>
-    <div v-if="reds" class="card">
-      <div class="number"> {{ reds > 1 ? reds : '' }} </div>
-      <Card color="RED" />
-    </div>
-    <div v-if="whites" class="card">
-      <div class="number"> {{ whites > 1 ? whites : '' }} </div>
-      <Card color="WHITE" />
-    </div>
-    <div v-if="locomotives" class="card">
-      <div class="number"> {{ locomotives > 1 ? locomotives : '' }} </div>
-      <Card color="LOCOMOTIVE" />
-    </div>
+    <p v-if="!hand.length" class="empty-hand">No cards in hand</p>
   </div>
 </div>
 </template>
@@ -55,32 +28,16 @@ export default {
     Card
   },
   computed: {
-    blacks () {
-      return this.cards.filter(c => c === 'BLACK').length
+    parsedTickets () {
+      return this.tickets.map(t => {
+        const m = /^(.*) - (.*) \((\d+)\)$/.exec(t.display)
+        return m ? { id: t.id, from: m[1], to: m[2], points: m[3] } : { id: t.id, display: t.display }
+      })
     },
-    violets () {
-      return this.cards.filter(c => c === 'VIOLET').length
-    },
-    blues () {
-      return this.cards.filter(c => c === 'BLUE').length
-    },
-    greens () {
-      return this.cards.filter(c => c === 'GREEN').length
-    },
-    yellows () {
-      return this.cards.filter(c => c === 'YELLOW').length
-    },
-    oranges () {
-      return this.cards.filter(c => c === 'ORANGE').length
-    },
-    reds () {
-      return this.cards.filter(c => c === 'RED').length
-    },
-    whites () {
-      return this.cards.filter(c => c === 'WHITE').length
-    },
-    locomotives () {
-      return this.cards.filter(c => c === 'LOCOMOTIVE').length
+    hand () {
+      return ['BLACK', 'VIOLET', 'BLUE', 'GREEN', 'YELLOW', 'ORANGE', 'RED', 'WHITE', 'LOCOMOTIVE']
+        .map(color => ({ color, count: this.cards.filter(c => c === color).length }))
+        .filter(h => h.count > 0)
     }
   }
 }
@@ -89,53 +46,71 @@ export default {
 <style scoped>
 .player-state {
   display: flex;
-  height: 120px;
+  gap: 18px;
+  height: 128px;
 }
 .tickets-container {
-  width: 450px;
-  height: 116px;
-  border: 2px solid #444;
-  border-radius: 5px;
-  box-shadow: 1px 1px #222;
-  overflow-y: scroll;
+  flex: 0 0 420px;
+  padding: 8px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4b5a60 transparent;
 }
+.tickets-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #9fa9a8;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, .12);
+  margin-bottom: 2px;
+}
+.ticket {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, .08);
+}
+.route-name { color: #f4efe3; }
+.arrow { color: var(--signal); font-weight: 600; }
+.pts { color: var(--amber); font-weight: 600; min-width: 2ch; text-align: right; }
+.empty, .empty-hand { color: var(--muted); font-size: 13px; margin: 8px 0; }
 
 .cards-container {
   display: flex;
-  padding-left: 40px;
-  gap: 40px;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 14px;
+  padding-left: 6px;
 }
 .card {
-  display: flex;
-  justify-content: center;
-  justify-items: center;
-  padding: 5px;
-  border: 1px solid #444;
-  border-radius: 5px;
-  background-color: #eee;
+  position: relative;
+  transition: transform .15s ease;
 }
-
+.card:hover { transform: translateY(-6px); }
 .number {
   position: absolute;
-  margin-top: 15px;
-  font-size: 50px;
-  color: #eee;
-  text-shadow: -3px 0 black, 0 3px black, 3px 0 black, 0 -3px black;
+  right: -6px;
+  top: -6px;
+  min-width: 26px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--amber);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 14px;
+  text-align: center;
+  border: 2px solid var(--paper);
 }
 
 @media (max-width: 1200px) {
-  .cards-container {
-    padding-left: 10px;
-    gap: 10px;
-  }
-
-  .number {
-  position: absolute;
-  margin-top: 5px;
-  font-size: 30px;
-  color: #eee;
-  text-shadow: -3px 0 black, 0 3px black, 3px 0 black, 0 -3px black;
-}
+  .player-state { height: 70px; gap: 6px; }
+  .tickets-container { flex-basis: 220px; padding: 3px 6px; font-size: 9px; }
+  .cards-container { gap: 6px; }
+  .number { font-size: 9px; min-width: 16px; padding: 0 3px; }
 }
 </style>

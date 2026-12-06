@@ -16,15 +16,15 @@
     </template>
     <ItemSelector v-if="displayedTickets.length" :items="displayedTickets" :confirmChoice="onTicketsSelected" :minItems="minItems"
     maxItems="5" :areCards="false" :addPossibleDestination="addPossibleDestination" :removePossibleDestination="removePossibleDestination"
-    :clearPossibleDestinations="clearPossibleDestinations" class="selector" >Please select at least {{ minItems }} ticket{{minItems > 1 ? 's' : ''}}</ItemSelector>
+    :clearPossibleDestinations="clearPossibleDestinations" class="selector" >Keep at least {{ minItems }} ticket{{minItems > 1 ? 's' : ''}}</ItemSelector>
     <ItemSelector v-if="possibleCardsForSeizingDisplayed.length" :items="possibleCardsForSeizingDisplayed"
     :confirmChoice="OnCardsForSeizing" :minItems="1" :areCards="true" :addPossibleDestination="addPossibleDestination"
     :maxItems="1" :removePossibleDestination="removePossibleDestination"
-    :clearPossibleDestinations="clearPossibleDestinations" class="selector" >Select how you want to seize the route</ItemSelector>
+    :clearPossibleDestinations="clearPossibleDestinations" class="selector" >How do you pay for this route?</ItemSelector>
     <ItemSelector v-if="tunnelAdditonalCards.length" :items="tunnelAddtionalCardsDisplayed"
     :confirmChoice="OnCardsForSeizingTunnel" :minItems="0" :areCards="true" :addPossibleDestination="addPossibleDestination"
     :maxItems="1" :removePossibleDestination="removePossibleDestination"
-    :clearPossibleDestinations="clearPossibleDestinations" class="selector" >Select an option if you want to pursue (Or None to renounce)</ItemSelector>
+    :clearPossibleDestinations="clearPossibleDestinations" class="selector" >Tunnel! Pay the extra cards, or pick none to give up</ItemSelector>
     <img v-if="!dataMap.generated" src="/img/game/map.png" alt="Board Game"/>
   </div>
 </template>
@@ -122,9 +122,9 @@ export default {
     },
     getStyle (route, index) {
       if (this.takenRoutesP1.includes(index)) {
-        return 'lightpink'
+        return '#ec407a'
       } else if (this.takenRoutesP2.includes(index)) {
-        return 'lightblue'
+        return '#26c6da'
       }
       return {
         BLACK: 'rgb(70,70,70)',
