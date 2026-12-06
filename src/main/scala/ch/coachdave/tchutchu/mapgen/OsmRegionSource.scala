@@ -144,9 +144,13 @@ class OsmRegionSource(
     val (s, w, n, e) = bbox
     def run(query: String): List[JsonNode] =
       val url = s"$wikidataUrl?format=json&query=${URLEncoder.encode(query, UTF_8)}"
-      get(url, 60).path("results").path("bindings").values().asScala.toList
+      get(url, 90).path("results").path("bindings").values().asScala.toList
     val places = OsmRegionSource.parseWikidataPlaces(run(OsmRegionSource.wikidataPlacesQuery(s, w, n, e)))
-    val peaks = OsmRegionSource.parseWikidataPeaks(run(OsmRegionSource.wikidataPeaksQuery(s, w, n, e)))
+    val peaks =
+      try OsmRegionSource.parseWikidataPeaks(run(OsmRegionSource.wikidataPeaksQuery(s, w, n, e)))
+      catch case ex: RegionSourceUnavailableException =>
+        log.warn("Wikidata peaks failed, map will have fewer tunnels: {}", ex.getMessage)
+        Nil
     (places, peaks, Nil)
 
 object OsmRegionSource:
@@ -161,6 +165,7 @@ object OsmRegionSource:
   /** Settlements (or municipalities) with at least 3000 inhabitants inside the box. */
   def wikidataPlacesQuery(s: Double, w: Double, n: Double, e: Double): String =
     s"""SELECT ?item ?itemLabel ?loc ?pop WHERE {
+       |hint:Query hint:optimizer "None" .
        |${box(s, w, n, e)}
        |?item wdt:P1082 ?pop . FILTER(?pop >= 3000)
        |{ ?item wdt:P31/wdt:P279* wd:Q486972 } UNION { ?item wdt:P31/wdt:P279* wd:Q15284 }
@@ -170,9 +175,11 @@ object OsmRegionSource:
   /** Mountains, summits and hills of at least 1500 m inside the box. */
   def wikidataPeaksQuery(s: Double, w: Double, n: Double, e: Double): String =
     s"""SELECT ?item ?itemLabel ?loc ?ele WHERE {
+       |hint:Query hint:optimizer "None" .
        |${box(s, w, n, e)}
+       |?item wdt:P2044 ?ele . FILTER(?ele >= 1500)
        |VALUES ?cls { wd:Q8502 wd:Q207326 wd:Q54050 }
-       |?item wdt:P31 ?cls ; wdt:P2044 ?ele . FILTER(?ele >= 1500)
+       |?item wdt:P31 ?cls .
        |$labels
        |}""".stripMargin
 
