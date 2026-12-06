@@ -45,8 +45,8 @@ class OsmRegionSource(
   override def load(region: String): RegionData =
     if !permit.tryAcquire(60, TimeUnit.SECONDS) then throw RegionSourceUnavailableException("Map generator is busy, try again in a minute")
     try
-      val (name, relationId, outline) = resolve(region)
-      val (places, peaks, lakes) = features(relationId)
+      val (name, bbox, outline) = resolve(region)
+      val (places, peaks, lakes) = features(bbox)
       RegionData(name, outline, places, peaks, lakes)
     finally permit.release()
 
@@ -74,7 +74,8 @@ class OsmRegionSource(
         Thread.currentThread().interrupt()
         throw RegionSourceUnavailableException("Interrupted", e)
 
-  private def resolve(region: String): (String, Long, List[List[LatLon]]) =
+  /** Returns the region name, its bounding box (south, west, north, east) and its outline. */
+  private def resolve(region: String): (String, (Double, Double, Double, Double), List[List[LatLon]]) =
     val q = URLEncoder.encode(region, UTF_8)
     val url = s"$nominatimUrl/search?q=$q&format=jsonv2&limit=8&polygon_geojson=1&polygon_threshold=0.003&accept-language=en"
     val results = get(url, 20).values().asScala.toList
@@ -83,7 +84,8 @@ class OsmRegionSource(
         Set("Polygon", "MultiPolygon").contains(r.path("geojson").path("type").asString(""))
     }.getOrElse(throw RegionNotFoundException(s"No region boundary found for \"$region\""))
     val bbox = hit.path("boundingbox").values().asScala.map(_.asString("0").toDouble).toVector
-    if bbox.size == 4 && (bbox(1) - bbox(0) > MaxSpanDegrees || bbox(3) - bbox(2) > MaxSpanDegrees) then
+    if bbox.size != 4 then throw RegionNotFoundException(s"No region boundary found for \"$region\"")
+    if bbox(1) - bbox(0) > MaxSpanDegrees || bbox(3) - bbox(2) > MaxSpanDegrees then
       throw RegionNotFoundException(s"\"$region\" is too large; pick a country-sized region or smaller")
     val geo = hit.path("geojson")
     val polygons: List[JsonNode] =
@@ -92,19 +94,20 @@ class OsmRegionSource(
     val outline = polygons.flatMap(_.values().asScala.headOption) // outer ring of each polygon
       .map(ring => ring.values().asScala.toList.map(c => LatLon(c.get(1).asDouble(), c.get(0).asDouble())))
     val name = hit.path("display_name").asString(region).split(",").map(_.trim).distinct.take(2).mkString(", ")
-    (name, hit.path("osm_id").asLong(), outline)
+    (name, (bbox(0), bbox(2), bbox(1), bbox(3)), outline)
 
-  private def features(relationId: Long): (List[GeoPlace], List[GeoPeak], List[GeoLake]) =
-    val area = 3600000000L + relationId
+  /** Queries by bounding box, not by area: Overpass mirrors often lack area data, and the generator
+   * already drops everything outside the region outline. */
+  private def features(bbox: (Double, Double, Double, Double)): (List[GeoPlace], List[GeoPeak], List[GeoLake]) =
+    val (s, w, n, e) = bbox
     val query =
-      s"""[out:json][timeout:90];
-         |area(id:$area)->.a;
-         |node["place"~"^(city|town)$$"]["name"](area.a);
+      s"""[out:json][timeout:90][bbox:$s,$w,$n,$e];
+         |node["place"~"^(city|town)$$"]["name"];
          |out body qt;
-         |node["natural"="peak"]["ele"~"^(1[5-9][0-9]{2}|[2-9][0-9]{3})"](area.a);
+         |node["natural"="peak"]["ele"~"^(1[5-9][0-9]{2}|[2-9][0-9]{3})"];
          |out body qt;
-         |(way["natural"="water"]["water"="lake"]["wikidata"](area.a);
-         | relation["natural"="water"]["water"="lake"]["wikidata"](area.a););
+         |(way["natural"="water"]["water"="lake"]["wikidata"];
+         | relation["natural"="water"]["water"="lake"]["wikidata"];);
          |out geom qt;
          |""".stripMargin
     val body = "data=" + URLEncoder.encode(query, UTF_8)
