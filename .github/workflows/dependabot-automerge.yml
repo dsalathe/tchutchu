@@ -1,0 +1,69 @@
+name: Dependabot auto-merge
+
+# Merges Dependabot patch/minor PRs once the PR CI run has passed on them, then
+# starts the deploy workflow if the repo has one (a merge made with GITHUB_TOKEN
+# does not fire push-triggered workflows on its own).
+#
+# Major updates are never merged here: they stay open for a human to review.
+# Until the repo has a PR workflow named in `workflows:` below, this never runs.
+
+on:
+  workflow_run:
+    workflows: ["CI", "Build and Deploy"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Merge patch/minor update
+        run: |
+          set -euo pipefail
+          PR=$(gh api "repos/$GH_REPO/pulls?state=open&head=${GH_REPO%%/*}:$HEAD_BRANCH" --jq '.[0].number // empty')
+          if [ -z "$PR" ]; then echo "No open PR for $HEAD_BRANCH"; exit 0; fi
+
+          # Only PRs opened by Dependabot, with every commit made by Dependabot.
+          AUTHOR=$(gh api "repos/$GH_REPO/pulls/$PR" --jq '.user.login')
+          OTHERS=$(gh api "repos/$GH_REPO/pulls/$PR/commits" --jq '[.[] | select(.author.login != "dependabot[bot]")] | length')
+          if [ "$AUTHOR" != "dependabot[bot]" ] || [ "$OTHERS" != "0" ]; then
+            echo "PR #$PR has non-Dependabot changes; leaving it for review."; exit 0
+          fi
+
+          # Dependabot writes `update-type: version-update:semver-*` for each
+          # dependency into its commit message. Need at least one, and no major.
+          MSGS=$(gh api "repos/$GH_REPO/pulls/$PR/commits" --jq '.[].commit.message')
+          if ! grep -q 'update-type: version-update:semver-' <<<"$MSGS"; then
+            echo "PR #$PR has no update-type metadata; leaving it for review."; exit 0
+          fi
+          if grep -q 'update-type: version-update:semver-major' <<<"$MSGS"; then
+            echo "PR #$PR contains a major update; leaving it for review."; exit 0
+          fi
+
+          # --match-head-commit: only merge the exact commit CI tested.
+          gh pr merge "$PR" --squash --delete-branch --match-head-commit "$HEAD_SHA"
+          echo "Merged #$PR" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy
+        run: |
+          for wf in deploy.yml build.yml; do
+            if gh api "repos/$GH_REPO/actions/workflows/$wf" >/dev/null 2>&1; then
+              gh workflow run "$wf" --ref main
+              echo "Started $wf on main" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
