@@ -1,7 +1,7 @@
 <template>
   <div v-if="!inGame" class="lobby-layout">
     <div id="game-setup">
-      <GameSetup :sendSetupGame="sendSetupGame" :state="setupState" :chosenGameName="setupGameName" :canPlayBot="canPlayBot" />
+      <GameSetup :sendSetupGame="sendSetupGame" :state="setupState" :chosenGameName="setupGameName" :canPlayBot="true" />
     </div>
     <aside class="lounge">
       <p class="eyebrow">Station lounge</p>
@@ -180,7 +180,7 @@ export default {
   props: ['sendRequest', 'inGame', 'messages', 'ownId', 'player1Name', 'player2Name', 'player1Picture', 'player2Picture', 'ticketsCount', 'currentPlayerId', 'lastPlayerId', 'faceUpCards',
     'deckSize', 'discardSize', 'ticketsCountP1', 'cardsCountP1', 'routesP1', 'ticketsCountP2', 'cardsCountP2', 'routesP2', 'ownTickets', 'ownCards',
     'ownRoutes', 'setupState', 'setupGameName', 'possibleTickets', 'onTicketsChosen', 'additionalCardsOptions', 'onCardsForTunnelChosen', 'updatedStateCount',
-    'isGameOver', 'generatedMap', 'canPlayBot']
+    'isGameOver', 'generatedMap']
 }
 </script>
 

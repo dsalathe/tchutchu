@@ -1,8 +1,8 @@
 package ch.coachdave.tchutchu.controller
 
-import ch.coachdave.tchutchu.ai.RandomPlayer
+import ch.coachdave.tchutchu.ai.BotPlayer
 import ch.coachdave.tchutchu.SortedBag
-import ch.coachdave.tchutchu.game.{Game, GameMap, GameState, Player, PlayerId, Ticket}
+import ch.coachdave.tchutchu.game.{Game, GameMap, GameState, Player, PlayerId, Ticket, UserAction}
 import ch.coachdave.tchutchu.mapgen.{GenParams, MapService}
 import ch.coachdave.tchutchu.net.MapSerdes
 import tools.jackson.databind.json.JsonMapper
@@ -26,7 +26,8 @@ import org.springframework.web.util.HtmlUtils
 import com.google.common.cache.{Cache, CacheBuilder, CacheLoader}
 
 import java.util.UUID
-import java.util.concurrent.{ConcurrentLinkedQueue, TimeUnit}
+import java.util.concurrent.{ConcurrentHashMap, ConcurrentLinkedQueue, Executors, TimeUnit}
+import org.slf4j.LoggerFactory
 import scala.annotation.tailrec
 import scala.collection.mutable
 
@@ -53,6 +54,14 @@ class TchuTchuController(mapService: MapService) {
   private val gameIdToMap: Cache[String, GameMap] = getCache(GameMap.swiss)
 
   private val queue = new ConcurrentLinkedQueue[String]()
+
+  private val log = LoggerFactory.getLogger(classOf[TchuTchuController])
+  /** One lock per game: human messages and bot moves must not interleave. */
+  private val gameLocks = new ConcurrentHashMap[String, AnyRef]()
+  private def withGameLock[T](gameId: String)(body: => T): T = gameLocks.computeIfAbsent(gameId, _ => new Object).synchronized(body)
+  private val botScheduler = Executors.newSingleThreadScheduledExecutor { r =>
+    val t = new Thread(r, "tchutchu-bot"); t.setDaemon(true); t
+  }
 
 
   @MessageMapping(Array("/tchu"))
@@ -94,6 +103,19 @@ class TchuTchuController(mapService: MapService) {
           sendMap(principal, GameMap.swiss)
           joinGame(principal, userId, gameId, playerName, playerPicture, PlayerId.PLAYER_2)
 
+      case PLAY_BOT =>
+        require(!(userIdToGameId.asMap() containsKey userId))
+        val playerData :: mapSpec = message.data.split(" ").toList: @unchecked
+        val (playerName, playerPicture) = parsePlayerData(string.deserialize(playerData))
+        val gameMap = mapSpec.headOption.filter(_.nonEmpty).map(spec => loadMap(spec, principal)).getOrElse(GameMap.swiss)
+        sendMap(principal, gameMap)
+        val gameId = initGame(playerName, playerPicture, principal, userId, gameMap)
+        val botName = BotPlayer.Names(scala.util.Random.nextInt(BotPlayer.Names.size))
+        val bot = BotPlayer(new Info(botName), gameMap, () => scheduleBot(gameId))
+        withGameLock(gameId) {
+          gameIdToGameState.asMap.put(gameId, Game.joiningGame(gameIdToGameState.asMap.get(gameId), bot, PlayerId.PLAYER_2))
+        }
+
       case RECONNECT =>
         val gameId = userIdToGameId.asMap.get(userId)
         if gameId == null then
@@ -111,15 +133,8 @@ class TchuTchuController(mapService: MapService) {
           messagingTemplate.convertAndSendToUser(principal.getName, "/queue/tchu-events",
             ClientNotification(MessageId.RECONNECT.toString, userId))
         else
-          val gs = gameIdToGameState.asMap.get(gameId)
           val playerId = userIdToPlayerId.asMap.get(userId)
-          val newGameState = Game.updateGame(gs, playerId, message.playAction, message.data, MapSerdes(mapOf(gameId)))
-
-          if newGameState.isOver then {
-            Game.endPhase(newGameState)
-          } else {
-            gameIdToGameState.asMap.put(gameId, newGameState)
-          }
+          applyPlay(gameId, playerId, message.playAction, message.data)
 
 
       case CHAT =>
@@ -140,6 +155,35 @@ class TchuTchuController(mapService: MapService) {
       case LOAD =>
         ???
 
+
+  /** Applies one player's move and stores the new state (the final state too, so nobody can play after the end). */
+  private def applyPlay(gameId: String, playerId: PlayerId, action: UserAction, data: String): Unit = withGameLock(gameId) {
+    val gs = gameIdToGameState.asMap.get(gameId)
+    val newGameState = Game.updateGame(gs, playerId, action, data, MapSerdes(mapOf(gameId)))
+    if newGameState.isOver then Game.endPhase(newGameState)
+    gameIdToGameState.asMap.put(gameId, newGameState)
+  }
+
+  /** Lets the computer player of a game think for a moment, then make its move. */
+  private def scheduleBot(gameId: String): Unit =
+    botScheduler.schedule((() => runBot(gameId)): Runnable, 700L + scala.util.Random.nextInt(700), TimeUnit.MILLISECONDS)
+
+  private def runBot(gameId: String): Unit =
+    try
+      val state = Option(gameIdToGameState.asMap.get(gameId))
+      state.flatMap(_.playerMap.collectFirst { case (pId, b: BotPlayer) => (pId, b) }).foreach { case (botId, bot) =>
+        bot.woken()
+        withGameLock(gameId) {
+          val gs = gameIdToGameState.asMap.get(gameId)
+          bot.nextAction(gs).foreach { case (action, data) =>
+            try applyPlay(gameId, botId, action, data)
+            catch case e: Exception =>
+              log.warn("Bot move {} {} rejected in game {}: {}", action, data, gameId, e.getMessage)
+              bot.fallbackAction(gameIdToGameState.asMap.get(gameId)).foreach((a, d) => applyPlay(gameId, botId, a, d))
+          }
+        }
+      }
+    catch case e: Exception => log.error("Bot failed in game {}", gameId, e)
 
   private def joinGame(principal: Principal, userId: String, gameId: String, playerName: String, playerPicture: String, playerId: PlayerId): Unit = {
     val completedInitialGameState: GameState = Game.joiningGame(gameIdToGameState.asMap.get(gameId),
