@@ -66,7 +66,8 @@
     :updatedStateCount="updatedState"
     :isGameOver="isGameOver"
     :generatedMap="generatedMap"
-    :winnerId="winnerId" />
+    :winnerId="winnerId"
+    :summary="summary" />
   <footer class="site-footer">
     <span>TchuTchu is a non-profit, open-source railway board game, first built as a learning project on the EPFL CS-108 <em>tCHu</em> course material.</span>
     <span>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://www.wikidata.org">Wikidata</a> · <a href="https://github.com/dsalathe/tchutchu">Source on GitHub</a></span>
@@ -147,7 +148,9 @@ export default {
       // turn tracking
       updatedState: this.retrieve('updatedState', 0),
       isGameOver: this.retrieve('isGameOver', false),
-      winnerId: this.retrieve('winnerId', null)
+      winnerId: this.retrieve('winnerId', null),
+      // final scoreboard of both players, sent by the server just before the result
+      summary: null
     }
   },
   methods: {
@@ -179,6 +182,10 @@ export default {
         }, { id: 'topic' })
         this.stompClient.subscribe('/user/queue/tchu-events', notification => {
           const msg = JSON.parse(notification.body)
+          if (msg.messageId === 'SUMMARY') {
+            try { this.summary = JSON.parse(msg.data) } catch (e) { this.summary = null }
+            return
+          }
           if (msg.messageId === 'MAP') {
             this.generatedMap = this.persist('generatedMap', msg.data ? JSON.parse(msg.data) : null)
             return

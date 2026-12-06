@@ -31,7 +31,8 @@ final case class Outcome(
   moves: Int,
   turns: Int,
   fallbacks: Int,
-  finished: Boolean
+  finished: Boolean,
+  finalState: GameState
 ):
   def winner: Option[PlayerId] =
     val a = seats(PlayerId.PLAYER_1).total
@@ -73,21 +74,15 @@ object GameRunner:
               case None => gs
         if gs.currentPlayerId != before then turns += 1
       }
-    Outcome(seats(gs, levels), first, moves, turns, fallbacks, gs.isOver)
+    Outcome(seats(gs, levels), first, moves, turns, fallbacks, gs.isOver, gs)
 
   /** Final figures of both players, with the longest-trail bonus the end of the game hands out. */
   def seats(gs: GameState, levels: Map[PlayerId, BotLevel]): Map[PlayerId, Seat] =
-    val trails = PlayerId.ALL.map(id => id -> Trail.longest(gs.playerState(id).get.routes).length).toMap
-    val best = trails.values.max
+    val summary = GameSummary.of(gs, GameMap.swiss)
     PlayerId.ALL.map { id =>
       val ps = gs.playerState(id).get
-      val partition = partitionOf(ps.routes)
+      val partition = GameSummary.partitionOf(ps.routes)
       val tickets = ps.tickets.toList.asScala.toList.map(t => t -> (t.points(partition) > 0))
-      id -> Seat(levels(id), ps.claimPoints, ps.ticketPoints, if trails(id) == best then Constants.LONGEST_TRAIL_BONUS_POINTS else 0,
-        ps.routes, tickets, ps.carCount, ps.cardCount, trails(id))
+      val score = summary.players(id)
+      id -> Seat(levels(id), score.routePoints, score.ticketPoints, score.bonus, ps.routes, tickets, ps.carCount, ps.cardCount, score.trail.length)
     }.toMap
-
-  private def partitionOf(routes: List[Route]): StationPartition =
-    val b = new StationPartition.Builder(routes.flatMap(r => List(r.station1.id, r.station2.id)).maxOption.getOrElse(0) + 1)
-    routes.foreach(r => b.connect(r.station1, r.station2))
-    b.build

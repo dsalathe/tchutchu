@@ -101,29 +101,23 @@ object Game:
       gs.currentPlayer.getInfo.lastTurnBegins(updatedGameState.playerState(gs.currentPlayerId).get.carCount))
     updatedGameState
 
-  def endPhase(gs: GameState): GameState =
+  def endPhase(gs: GameState, map: GameMap = GameMap.swiss): GameState =
     val players: Map[PlayerId, Player] = gs.playerMap
-    val trails: Map[PlayerId, Trail] = PlayerId.ALL.map(pId => pId -> Trail.longest(gs.playerState(pId).get.routes)).toMap
-    val maximum: Int = trails.values.maxBy(_.length).length
-    val playersWithBonus : Map[PlayerId, Trail] = trails.filter { case (_, trail) => trail.length == maximum}
-    playersWithBonus.foreach { case (pId, trail) => players(pId).getInfo.getsLongestTrailBonus(trail)}
-    val points: List[Int] = PlayerId.ALL.map(pId => gs.playerState(pId).get.finalPoints + (if playersWithBonus.contains(pId) then
-    {broadcastInfo(players, players(pId).getInfo.getsLongestTrailBonus(trails(pId)));Constants.LONGEST_TRAIL_BONUS_POINTS} else 0)).toList
+    val summary = GameSummary.of(gs, map)
+    summary.players.foreach { case (pId, score) =>
+      if score.bonus > 0 then broadcastInfo(players, players(pId).getInfo.getsLongestTrailBonus(score.trail))
+    }
     broadcastNewStates(players, gs)
+    val json = summary.toJson
+    players.values.foreach(_.showSummary(json))
     // 2 players only. Need to readjust infos for more players
-    if points.head > points.tail.head then
-      broadcastInfo(players, players(PlayerId.PLAYER_1).getInfo.won(points.head, points.tail.head))
-      players.values.foreach(_.congratulate(Some(PlayerId.PLAYER_1)))
-
-    else if points(1) > points.head then
-      broadcastInfo(players, players(PlayerId.PLAYER_2).getInfo.won(points(1), points.head))
-      players.values.foreach(_.congratulate(Some(PlayerId.PLAYER_2)))
-
-    else
-      val playerNames: List[String] = players.values.toList.map(_.getInfo.getPlayerName)
-      broadcastInfo(players, Info.draw(playerNames.asJava, points.head))
-      players.values.foreach(_.congratulate(None))
-
+    val p1 = summary.players(PlayerId.PLAYER_1).total
+    val p2 = summary.players(PlayerId.PLAYER_2).total
+    summary.winner match
+      case Some(PlayerId.PLAYER_1) => broadcastInfo(players, players(PlayerId.PLAYER_1).getInfo.won(p1, p2))
+      case Some(PlayerId.PLAYER_2) => broadcastInfo(players, players(PlayerId.PLAYER_2).getInfo.won(p2, p1))
+      case None => broadcastInfo(players, Info.draw(players.values.toList.map(_.getInfo.getPlayerName).asJava, p1))
+    players.values.foreach(_.congratulate(summary.winner))
     gs
 
   private def handleDrawCardAction(gs: GameState, nthCard: Integer, slot: Integer): GameState =

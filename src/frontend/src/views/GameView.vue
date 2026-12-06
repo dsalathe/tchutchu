@@ -20,7 +20,7 @@
         <Board :displayedTickets="displayedTickets" :onTicketsSelected="onTicketsChosen" :dataMap="dataMap"
         :isDisabled="isDisabled" :cards="ownCardsColor" :seizeRoute="seizeRoute" :isDrawing="isFirstCardDrawn"
         :takenRoutesP1="routesP1" :takenRoutesP2="routesP2" :tunnelAdditonalCards="additionalCardsOptions" :seizeTunnel="seizeTunnel"
-        :wagons="ownWagons" :tickets="ownTickets" :freshRoute="freshRoute" />
+        :wagons="ownWagons" :tickets="ownTickets" :freshRoute="freshRoute" :glowRoutes="glowRoutes" />
       </div>
       <div id="deck"><Deck :cards="faceUpCardsColor" :deckTicketsSize="ticketsCount"
         :deckCardsSize="deckSize" :deckDiscardSize="discardSize" :isDisabled="isDisabled"
@@ -34,23 +34,54 @@
         <p class="eyebrow">Terminus</p>
         <h2 id="go-title">{{ resultTitle }}</h2>
         <p class="go-line" v-if="resultLine">{{ resultLine }}</p>
-        <dl class="go-figures board">
-          <div><dt>Route points</dt><dd>{{ ownId === 0 ? player1Points : player2Points }}</dd></div>
-          <div><dt>Tickets done</dt><dd>{{ ticketsDone }} / {{ ownTickets.length }}</dd></div>
-          <div><dt>Wagons left</dt><dd>{{ ownWagons }}</dd></div>
-        </dl>
-        <ul class="go-tickets" v-if="ticketResults.length">
-          <li v-for="t in ticketResults" :key="t.id" :class="{ done: t.done }">
-            <span class="mark" aria-hidden="true">{{ t.done ? '✓' : '✗' }}</span>
-            <span class="what">{{ t.label }}</span>
-            <span class="pts">{{ t.points > 0 ? '+' : '' }}{{ t.points }}</span>
-          </li>
-        </ul>
+        <template v-if="scoreboard">
+          <table class="go-score board">
+            <thead><tr><th></th><th v-for="c in scoreboard.columns" :key="c.id" :class="'p' + (c.id + 1)">{{ c.name }}</th></tr></thead>
+            <tbody>
+              <tr><th>Routes</th><td v-for="c in scoreboard.columns" :key="c.id">{{ c.routePoints }}</td></tr>
+              <tr><th>Tickets</th><td v-for="c in scoreboard.columns" :key="c.id">{{ signed(c.ticketPoints) }} <small>{{ c.done }}/{{ c.tickets.length }}</small></td></tr>
+              <tr><th>Longest trail</th><td v-for="c in scoreboard.columns" :key="c.id">{{ c.bonus ? '+' + c.bonus : '–' }} <small>{{ c.trailLength }} long</small></td></tr>
+              <tr class="total"><th>Total</th><td v-for="c in scoreboard.columns" :key="c.id">{{ c.total }}</td></tr>
+            </tbody>
+          </table>
+          <ScoreTimeline v-if="timeline.length > 2" :samples="timeline" class="go-timeline" />
+          <div class="go-tabs" role="tablist">
+            <button v-for="c in scoreboard.columns" :key="c.id" role="tab" :aria-selected="ticketTab === c.id"
+                    :class="{ active: ticketTab === c.id }" @click="ticketTab = c.id">{{ c.id === ownId ? 'Your tickets' : c.name + '\'s tickets' }}</button>
+          </div>
+          <ul class="go-tickets">
+            <li v-for="(t, i) in scoreboard.columns.find(c => c.id === ticketTab).tickets" :key="i" :class="{ done: t.points > 0 }">
+              <span class="mark" aria-hidden="true">{{ t.points > 0 ? '✓' : '✗' }}</span>
+              <span class="what">{{ t.label }}</span>
+              <span class="pts">{{ signed(t.points) }}</span>
+            </li>
+          </ul>
+        </template>
+        <template v-else>
+          <dl class="go-figures board">
+            <div><dt>Route points</dt><dd>{{ ownId === 0 ? player1Points : player2Points }}</dd></div>
+            <div><dt>Tickets done</dt><dd>{{ ticketsDone }} / {{ ownTickets.length }}</dd></div>
+            <div><dt>Wagons left</dt><dd>{{ ownWagons }}</dd></div>
+          </dl>
+          <ul class="go-tickets" v-if="ticketResults.length">
+            <li v-for="t in ticketResults" :key="t.id" :class="{ done: t.done }">
+              <span class="mark" aria-hidden="true">{{ t.done ? '✓' : '✗' }}</span>
+              <span class="what">{{ t.label }}</span>
+              <span class="pts">{{ t.points > 0 ? '+' : '' }}{{ t.points }}</span>
+            </li>
+          </ul>
+        </template>
         <div class="go-actions">
           <button class="btn" @click="dismissed = true">See the board</button>
           <button class="btn btn-primary" @click="playAgain">Play again</button>
         </div>
       </div>
+    </div>
+    <div v-if="isGameOver && dismissed" class="final-bar board" role="status">
+      <span v-if="scoreboard">Final <strong>{{ scoreboard.columns[0].total }}</strong> – <strong>{{ scoreboard.columns[1].total }}</strong> · longest trails are lit</span>
+      <span v-else>Game over</span>
+      <button class="btn btn-small" @click="dismissed = false">Result</button>
+      <button class="btn btn-small btn-primary" @click="playAgain">Play again</button>
     </div>
   </div>
 </template>
@@ -63,6 +94,7 @@ import StateInfo from '@/components/StateInfo.vue'
 import GameSetup from '@/components/GameSetup.vue'
 import Deck from '@/components/DeckHandler.vue'
 import PlayerState from '@/components/PlayerState.vue'
+import ScoreTimeline from '@/components/ScoreTimeline.vue'
 import chMap from '@/chMap.json'
 import { toDataMap } from '@/maps/gameMap'
 
@@ -74,7 +106,8 @@ export default {
     StateInfo,
     GameSetup,
     Deck,
-    PlayerState
+    PlayerState,
+    ScoreTimeline
   },
   data () {
     return {
@@ -84,7 +117,10 @@ export default {
       isFirstCardDrawn: false,
       dismissed: false,
       freshRoute: -1,
-      freshTimer: null
+      freshTimer: null,
+      ticketTab: 0,
+      // route points of both players after each turn, for the chart on the result card
+      timeline: JSON.parse(sessionStorage.getItem('timeline') || '[]')
     }
   },
   computed: {
@@ -138,6 +174,20 @@ export default {
     },
     isDisabled () {
       return this.possibleTickets.length || this.ownId !== this.currentPlayerId || this.updatedStateCount < 3 || this.isGameOver
+    },
+    /** Both players' final figures, own column first; null until the server sent the summary. */
+    scoreboard () {
+      if (!this.summary || !this.summary.players || this.summary.players.length < 2) return null
+      const names = [this.player1Name, this.player2Name].map(n => this.stripPictureFromName(n))
+      const columns = this.summary.players.map((p, id) => ({
+        ...p, id, name: id === this.ownId ? 'You' : names[id], done: p.tickets.filter(t => t.points > 0).length
+      }))
+      return { columns: this.ownId === 1 ? [columns[1], columns[0]] : columns }
+    },
+    /** Once the result card is closed, the longest trail of each player is lit on the board. */
+    glowRoutes () {
+      if (!this.isGameOver || !this.dismissed || !this.summary) return []
+      return this.summary.players.flatMap(p => p.trail || [])
     },
     resultTitle () {
       if (this.winnerId === null || this.winnerId === undefined || this.winnerId < 0) return 'It\'s a draw!'
@@ -196,6 +246,8 @@ export default {
   watch: {
     routesP1 (now, before) { this.markFresh(now, before) },
     routesP2 (now, before) { this.markFresh(now, before) },
+    currentPlayerId () { this.sampleTimeline() },
+    isGameOver (over) { if (over) { this.sampleTimeline(); this.ticketTab = this.ownId } },
     yourTurnTitle: { immediate: true, handler (mine) { document.title = mine ? '● Your turn · TchuTchu' : 'TchuTchu' } }
   },
   beforeUnmount () {
@@ -210,6 +262,14 @@ export default {
       this.freshRoute = added[added.length - 1]
       clearTimeout(this.freshTimer)
       this.freshTimer = setTimeout(() => { this.freshRoute = -1 }, 4500)
+    },
+    sampleTimeline () {
+      if (!this.inGame) return
+      this.timeline.push([this.player1Points, this.player2Points])
+      if (!this.isGameOver) sessionStorage.setItem('timeline', JSON.stringify(this.timeline))
+    },
+    signed (n) {
+      return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n)
     },
     // Helper to strip picture URL from "name|pictureUrl" format
     stripPictureFromName (name) {
@@ -276,7 +336,7 @@ export default {
   props: ['sendRequest', 'inGame', 'messages', 'ownId', 'player1Name', 'player2Name', 'player1Picture', 'player2Picture', 'ticketsCount', 'currentPlayerId', 'lastPlayerId', 'faceUpCards',
     'deckSize', 'discardSize', 'ticketsCountP1', 'cardsCountP1', 'routesP1', 'ticketsCountP2', 'cardsCountP2', 'routesP2', 'ownTickets', 'ownCards',
     'ownRoutes', 'setupState', 'setupGameName', 'possibleTickets', 'onTicketsChosen', 'additionalCardsOptions', 'onCardsForTunnelChosen', 'updatedStateCount',
-    'isGameOver', 'generatedMap', 'winnerId']
+    'isGameOver', 'generatedMap', 'winnerId', 'summary']
 }
 </script>
 
@@ -363,8 +423,11 @@ export default {
 }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .game-over-card {
-  width: min(520px, 92vw);
-  padding: 26px 28px;
+  width: min(560px, 94vw);
+  max-height: 94vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 22px 28px;
   text-align: left;
   animation: drop .45s cubic-bezier(.2, 1.4, .4, 1);
 }
@@ -376,7 +439,23 @@ export default {
 .go-figures dt { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #9fa9a8; }
 .go-figures dd { margin: 4px 0 0; font-size: 24px; font-weight: 600; color: var(--amber); }
 .go-actions { display: flex; justify-content: flex-end; gap: 12px; }
-.go-tickets { list-style: none; margin: -8px 0 18px; padding: 0; max-height: 180px; overflow-y: auto; font-family: var(--font-mono); font-size: 13px; }
+.go-score { width: 100%; border-collapse: collapse; margin: 0 0 14px; overflow: hidden; }
+.go-score th, .go-score td { padding: 7px 12px; text-align: right; font-weight: 400; }
+.go-score tbody th { text-align: left; color: #9fa9a8; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.go-score thead th { font-size: 12px; letter-spacing: .06em; padding-top: 10px; }
+.go-score thead th.p1 { color: var(--p1); }
+.go-score thead th.p2 { color: var(--p2); }
+.go-score td { font-size: 16px; color: #e9e4d8; }
+.go-score td small { color: #9fa9a8; font-size: 11px; margin-left: 4px; }
+.go-score tr.total td { font-size: 24px; font-weight: 600; color: var(--amber); }
+.go-score tr.total th, .go-score tr.total td { border-top: 1px dashed rgba(255, 255, 255, .18); padding-bottom: 10px; }
+.go-timeline { margin: 0 0 14px; }
+.go-tabs { display: flex; gap: 6px; margin: 0 0 14px; }
+.go-tabs button { font: inherit; font-size: 12px; font-family: var(--font-mono); letter-spacing: .06em; text-transform: uppercase; padding: 4px 10px;
+  border: 1.5px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.go-tabs button.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.final-bar { position: fixed; right: 16px; bottom: 16px; z-index: 1500; display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.go-tickets { list-style: none; margin: -8px 0 18px; padding: 0; max-height: 150px; overflow-y: auto; font-family: var(--font-mono); font-size: 13px; }
 .go-tickets li { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 6px; padding: 5px 2px; border-bottom: 1px dashed var(--line); }
 .go-tickets .mark { color: var(--signal); font-weight: 600; }
 .go-tickets .pts { color: var(--signal); font-weight: 600; }
@@ -406,5 +485,8 @@ export default {
   .game-over-card { padding: 20px; }
   .game-over-card h2 { font-size: 32px; }
   .go-figures dd { font-size: 20px; }
+  .go-score th, .go-score td { padding: 5px 8px; }
+  .go-score tr.total td { font-size: 20px; }
+  .final-bar { left: 8px; right: 8px; bottom: 8px; flex-wrap: wrap; }
 }
 </style>

@@ -162,7 +162,7 @@ class TchuTchuController(mapService: MapService) {
   private def applyPlay(gameId: String, playerId: PlayerId, action: UserAction, data: String): Unit = withGameLock(gameId) {
     val gs = gameIdToGameState.asMap.get(gameId)
     val newGameState = Game.updateGame(gs, playerId, action, data, MapSerdes(mapOf(gameId)))
-    if newGameState.isOver then Game.endPhase(newGameState)
+    if newGameState.isOver then Game.endPhase(newGameState, mapOf(gameId))
     gameIdToGameState.asMap.put(gameId, newGameState)
   }
 
