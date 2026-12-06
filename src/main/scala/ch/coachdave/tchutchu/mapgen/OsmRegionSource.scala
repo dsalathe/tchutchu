@@ -25,14 +25,16 @@ class RegionSourceUnavailableException(msg: String, cause: Throwable = null) ext
  * Reads a region from OpenStreetMap: Nominatim resolves the name to a boundary
  * relation (with a simplified polygon), and one Overpass query fetches towns,
  * peaks above 1500 m and lakes with a Wikidata entry (keeps the answer small) inside it. Calls are serialized to stay
- * polite with the public instances; callers are expected to cache results.
+ * polite with the public instances; callers are expected to cache results. When every Overpass server
+ * fails, towns and peaks come from Wikidata instead (no lakes then).
  */
 @Component
 class OsmRegionSource(
   @Value("${mapgen.nominatim-url:https://nominatim.openstreetmap.org}") nominatimUrl: String,
   /** Comma-separated Overpass endpoints, tried in order (the main instance is sometimes unreachable from cloud hosts). */
   @Value("${mapgen.overpass-urls:https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter,https://overpass.private.coffee/api/interpreter}") overpassUrls: String,
-  @Value("${mapgen.user-agent:TchuTchu-MapGenerator/1.0}") userAgent: String
+  @Value("${mapgen.wikidata-url:https://query.wikidata.org/sparql}") wikidataUrl: String,
+  @Value("${mapgen.user-agent:TchuTchu-MapGenerator/1.0 (+https://tchutchu.dsalathe.dev)}") userAgent: String
 ) extends RegionSource:
 
   private val log = LoggerFactory.getLogger(classOf[OsmRegionSource])
@@ -131,9 +133,75 @@ class OsmRegionSource(
           if rest.nonEmpty then attempt(rest, all)
           else throw RegionSourceUnavailableException(s"All Overpass servers failed, try again later. ${all.mkString(" | ")}", e)
       case Nil => throw RegionSourceUnavailableException("No Overpass endpoint configured")
-    OsmRegionSource.parseElements(attempt(endpoints).path("elements").values().asScala.toList)
+    try OsmRegionSource.parseElements(attempt(endpoints).path("elements").values().asScala.toList)
+    catch case e: RegionSourceUnavailableException =>
+      log.warn("Overpass failed, falling back to Wikidata: {}", e.getMessage)
+      try wikidataFeatures(bbox)
+      catch case w: RegionSourceUnavailableException =>
+        throw RegionSourceUnavailableException(s"${e.getMessage} | Wikidata: ${w.getMessage}", e)
+
+  private def wikidataFeatures(bbox: (Double, Double, Double, Double)): (List[GeoPlace], List[GeoPeak], List[GeoLake]) =
+    val (s, w, n, e) = bbox
+    def run(query: String): List[JsonNode] =
+      val url = s"$wikidataUrl?format=json&query=${URLEncoder.encode(query, UTF_8)}"
+      get(url, 60).path("results").path("bindings").values().asScala.toList
+    val places = OsmRegionSource.parseWikidataPlaces(run(OsmRegionSource.wikidataPlacesQuery(s, w, n, e)))
+    val peaks = OsmRegionSource.parseWikidataPeaks(run(OsmRegionSource.wikidataPeaksQuery(s, w, n, e)))
+    (places, peaks, Nil)
 
 object OsmRegionSource:
+
+  private def box(s: Double, w: Double, n: Double, e: Double) =
+    s"""SERVICE wikibase:box { ?item wdt:P625 ?loc .
+       |  bd:serviceParam wikibase:cornerSouthWest "Point($w $s)"^^geo:wktLiteral .
+       |  bd:serviceParam wikibase:cornerNorthEast "Point($e $n)"^^geo:wktLiteral . }""".stripMargin
+
+  private val labels = """SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul,de,fr,it,es". }"""
+
+  /** Settlements (or municipalities) with at least 3000 inhabitants inside the box. */
+  def wikidataPlacesQuery(s: Double, w: Double, n: Double, e: Double): String =
+    s"""SELECT ?item ?itemLabel ?loc ?pop WHERE {
+       |${box(s, w, n, e)}
+       |?item wdt:P1082 ?pop . FILTER(?pop >= 3000)
+       |{ ?item wdt:P31/wdt:P279* wd:Q486972 } UNION { ?item wdt:P31/wdt:P279* wd:Q15284 }
+       |$labels
+       |}""".stripMargin
+
+  /** Mountains, summits and hills of at least 1500 m inside the box. */
+  def wikidataPeaksQuery(s: Double, w: Double, n: Double, e: Double): String =
+    s"""SELECT ?item ?itemLabel ?loc ?ele WHERE {
+       |${box(s, w, n, e)}
+       |VALUES ?cls { wd:Q8502 wd:Q207326 wd:Q54050 }
+       |?item wdt:P31 ?cls ; wdt:P2044 ?ele . FILTER(?ele >= 1500)
+       |$labels
+       |}""".stripMargin
+
+  private def wkt(point: String): Option[LatLon] =
+    "Point\\(([-0-9.eE]+) ([-0-9.eE]+)\\)".r.findFirstMatchIn(point).map(m => LatLon(m.group(2).toDouble, m.group(1).toDouble))
+
+  private def qid(b: JsonNode): Long =
+    b.path("item").path("value").asString("").reverse.takeWhile(_.isDigit).reverse.toLongOption.getOrElse(0L)
+
+  private def label(b: JsonNode): String =
+    val l = b.path("itemLabel").path("value").asString("")
+    if l.matches("Q[0-9]+") then "" else l
+
+  def parseWikidataPlaces(bindings: List[JsonNode]): List[GeoPlace] =
+    bindings.flatMap { b =>
+      for
+        pos <- wkt(b.path("loc").path("value").asString(""))
+        pop <- b.path("pop").path("value").asString("").toDoubleOption.map(_.toLong)
+        name = label(b) if name.nonEmpty
+      yield GeoPlace(qid(b), name, pos, pop, if pop >= 100000 then "city" else "town")
+    }.groupBy(_.osmId).values.map(_.maxBy(_.population)).toList.sortBy(_.osmId)
+
+  def parseWikidataPeaks(bindings: List[JsonNode]): List[GeoPeak] =
+    bindings.flatMap { b =>
+      for
+        pos <- wkt(b.path("loc").path("value").asString(""))
+        ele <- b.path("ele").path("value").asString("").toDoubleOption
+      yield (qid(b), GeoPeak(label(b), pos, ele))
+    }.groupBy(_._1).values.map(_.head._2).toList.sortBy(p => (-p.elevation, p.name))
 
   /** A short single-line excerpt of a response body, for error messages. */
   def snippet(body: String, max: Int = 160): String =
