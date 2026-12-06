@@ -11,15 +11,37 @@ import scala.jdk.CollectionConverters.*
  * It plans the cheapest unclaimed paths for its open tickets, claims routes on those paths,
  * draws the colors those routes need, and takes more tickets once its tickets are done.
  */
-/** How hard the computer plays. Relaxed keeps fewer tickets, never asks for more, and plays a bit loosely. */
+/**
+ * How hard the computer plays. Relaxed keeps fewer tickets, never asks for more, and plays a bit loosely.
+ * Expert plans like Sharp, but secures the routes it cannot do without first, drops tickets it can no
+ * longer afford, and prefers fewer, longer routes.
+ */
 enum BotLevel:
-  case Relaxed, Sharp
+  case Relaxed, Sharp, Expert
 
 object BotLevel:
   def parse(s: String): BotLevel = values.find(_.toString.equalsIgnoreCase(s.trim)).getOrElse(Sharp)
 
 class BotBrain(map: GameMap, level: BotLevel = BotLevel.Sharp, rnd: scala.util.Random = scala.util.Random()):
   private val relaxed = level == BotLevel.Relaxed
+  private val expert = level == BotLevel.Expert
+
+  // Expert's knobs. Each can be overridden for an experiment with -Dbot.<name>=<value> (see CLAUDE.md, "Tuning the computer");
+  // the defaults come from simulations of Expert against Sharp on every board.
+  private def tune(name: String, default: Double): Double = sys.props.get(s"bot.$name").flatMap(_.toDoubleOption).getOrElse(default)
+  /** Every route on a path costs a turn to claim, so fewer, longer routes are better. */
+  private val ExpertRouteCost = tune("routeCost", 1.0)
+  /** A detour (in path cost) above which a route counts as one it must secure. */
+  private val DetourCap = tune("detourCap", 12.0)
+  /** Wagons it wants left before asking for more tickets. */
+  private val TicketCars = tune("ticketCars", 14.0)
+  /** Share of its wagons it is willing to commit to tickets when choosing them (Sharp commits more)... */
+  private val Budget = tune("budget", 0.5)
+  /** ...and the points it deducts per wagon above that (Sharp deducts less). Unfinished tickets cost double, so Expert is careful. */
+  private val OverloadCost = tune("overload", 5.0)
+  /** The same two for Sharp, which is greedier with tickets. */
+  private val SharpBudget = tune("sharpBudget", 0.65)
+  private val SharpOverload = tune("sharpOverload", 3.0)
 
   /** A planned move, in the vocabulary of Game.updateGame (action + domain payload). */
   enum Move:
@@ -62,43 +84,68 @@ class BotBrain(map: GameMap, level: BotLevel = BotLevel.Sharp, rnd: scala.util.R
     val p = partition(ownRoutes)
     ticket.trips.exists(t => p.connected(t.from, t.to))
 
-  /** Cheapest path between two stations: own routes are free, rival routes are blocked. Returns the unclaimed routes on it. */
-  def cheapestPath(from: Station, to: Station, ownRoutes: Set[Route], claimed: Set[Route], extra: Route => Double = _ => 0.0): Option[(Double, List[Route])] =
+  /** Cheapest paths from one station to all others: own routes are free, rival routes are blocked. */
+  final class PathTree private[BotBrain] (from: Int, dist: Array[Double], via: Array[Route], ownRoutes: Set[Route]):
+    /** Cost and unclaimed routes of the cheapest path to a station, or None if it is cut off. */
+    def to(target: Station): Option[(Double, List[Route])] =
+      if dist(target.id).isInfinite then None
+      else
+        var path = List.empty[Route]
+        var at = target.id
+        while at != from do
+          val r = via(at)
+          if !ownRoutes.contains(r) then path = r :: path
+          at = if r.station1.id == at then r.station2.id else r.station1.id
+        Some((dist(target.id), path))
+
+  private val routesAt: Array[List[Route]] =
+    Array.tabulate(stationCount)(i => map.routes.filter(r => r.station1.id == i || r.station2.id == i))
+
+  /** What building a route costs the planner, before the per-hand surcharge. */
+  private def baseCost(r: Route): Double =
+    r.length + (if r.level == Route.Level.UNDERGROUND then 0.6 else 0.0) + (if expert then ExpertRouteCost else 0.0)
+
+  def pathTree(from: Station, ownRoutes: Set[Route], claimed: Set[Route], extra: Route => Double = _ => 0.0): PathTree =
     val dist = Array.fill(stationCount)(Double.PositiveInfinity)
-    val via = Array.fill[Option[Route]](stationCount)(None)
+    val via = new Array[Route](stationCount)
     val done = Array.fill(stationCount)(false)
     dist(from.id) = 0
     var continue = true
     while continue do
       var u = -1
-      for i <- 0 until stationCount if !done(i) && dist(i) < Double.PositiveInfinity && (u == -1 || dist(i) < dist(u)) do u = i
-      if u == -1 || u == to.id then continue = false
+      var i = 0
+      while i < stationCount do
+        if !done(i) && dist(i) < Double.PositiveInfinity && (u == -1 || dist(i) < dist(u)) then u = i
+        i += 1
+      if u == -1 then continue = false
       else
         done(u) = true
-        for r <- map.routes if r.station1.id == u || r.station2.id == u do
+        for r <- routesAt(u) do
           val v = if r.station1.id == u then r.station2.id else r.station1.id
           val cost =
             if ownRoutes.contains(r) then 0.0
             else if claimed.contains(r) then Double.PositiveInfinity
-            else r.length + (if r.level == Route.Level.UNDERGROUND then 0.6 else 0.0) + extra(r)
+            else baseCost(r) + extra(r)
           if dist(u) + cost < dist(v) then
             dist(v) = dist(u) + cost
-            via(v) = Some(r)
-    if dist(to.id).isInfinite then None
-    else
-      var path = List.empty[Route]
-      var at = to.id
-      while at != from.id do
-        val r = via(at).get
-        if !ownRoutes.contains(r) then path = r :: path
-        at = if r.station1.id == at then r.station2.id else r.station1.id
-      Some((dist(to.id), path))
+            via(v) = r
+    new PathTree(from.id, dist, via, ownRoutes)
+
+  /** Cheapest path between two stations: own routes are free, rival routes are blocked. Returns the unclaimed routes on it. */
+  def cheapestPath(from: Station, to: Station, ownRoutes: Set[Route], claimed: Set[Route], extra: Route => Double = _ => 0.0): Option[(Double, List[Route])] =
+    pathTree(from, ownRoutes, claimed, extra).to(to)
 
   /** Best trip of a ticket to aim for: highest points per remaining car. */
-  private def ticketPlan(ticket: Ticket, v: View, extra: Route => Double = _ => 0.0): Option[(Int, List[Route])] =
-    ticket.trips.flatMap(t => cheapestPath(t.from, t.to, v.ownRoutes, v.claimed, extra).map(p => (t.points, p)))
-      .sortBy { case (pts, (cost, _)) => -(pts / (cost + 1.0)) }
-      .headOption.map { case (pts, (_, routes)) => (pts, routes) }
+  private def ticketPlan(ticket: Ticket, v: View, extra: Route => Double = _ => 0.0, without: Set[Route] = Set.empty): Option[(Int, List[Route])] =
+    ticketPlanCost(ticket, v, extra, without).map { case (pts, _, routes) => (pts, routes) }
+
+  private def ticketPlanCost(ticket: Ticket, v: View, extra: Route => Double, without: Set[Route]): Option[(Int, Double, List[Route])] =
+    val trees = scala.collection.mutable.Map[Int, PathTree]()
+    ticket.trips.flatMap { t =>
+      val tree = trees.getOrElseUpdate(t.from.id, pathTree(t.from, v.ownRoutes, v.claimed ++ without, extra))
+      tree.to(t.to).map(p => (t.points, p))
+    }.sortBy { case (pts, (cost, _)) => -(pts / (cost + 1.0)) }
+      .headOption.map { case (pts, (cost, routes)) => (pts, cost, routes) }
 
   /** The unclaimed routes this player would build for one open ticket, or None if the ticket is done or blocked. */
   def planFor(ticket: Ticket, v: View): Option[List[Route]] =
@@ -117,10 +164,33 @@ class BotBrain(map: GameMap, level: BotLevel = BotLevel.Sharp, rnd: scala.util.R
    */
   def plan(v: View, missingCost: Double = MissingCardCost): List[Route] =
     val extra = (r: Route) => missingCost * missing(r, v)
-    v.own.tickets.toList.asScala.toList
-      .filterNot(isDone(_, v.ownRoutes))
-      .flatMap(t => ticketPlan(t, v, extra).map(_._2).getOrElse(Nil))
-      .distinct
+    val open = v.own.tickets.toList.asScala.toList.filterNot(isDone(_, v.ownRoutes))
+    if !expert then open.flatMap(t => ticketPlan(t, v, extra).map(_._2).getOrElse(Nil)).distinct
+    else affordable(open.flatMap(t => ticketPlan(t, v, extra)), v.own.carCount)
+
+  /** Expert: the best-paying tickets first, and only those the remaining wagons can still finish. */
+  private def affordable(plans: List[(Int, List[Route])], cars: Int): List[Route] =
+    plans.sortBy { case (pts, routes) => -(pts / (routes.map(_.length).sum + 1.0)) }
+      .foldLeft(List.empty[Route]) { case (kept, (_, routes)) =>
+        val merged = (kept ++ routes).distinct
+        if merged.map(_.length).sum <= cars then merged else kept
+      }
+
+  /**
+   * Expert: how much it would hurt if the rival took this planned route. The sum, over open tickets,
+   * of the detour it forces (capped; a ticket that would be cut off counts as the cap).
+   */
+  def criticality(r: Route, v: View): Double =
+    val open = v.own.tickets.toList.asScala.toList.filterNot(isDone(_, v.ownRoutes))
+    val none = (_: Route) => 0.0
+    open.map { t =>
+      ticketPlanCost(t, v, none, Set.empty) match
+        case Some((_, cost, routes)) if routes.contains(r) =>
+          ticketPlanCost(t, v, none, Set(r)) match
+            case Some((_, without, _)) => math.min(DetourCap, without - cost)
+            case None => DetourCap
+        case _ => 0.0
+    }.sum
 
   // ---------- tickets ----------
 
@@ -136,8 +206,8 @@ class BotBrain(map: GameMap, level: BotLevel = BotLevel.Sharp, rnd: scala.util.R
       val routes = reachable.flatMap(_._2).distinct
       val cars = routes.map(_.length).sum + already
       val points = reachable.map(_._1).sum + routes.map(_.claimPoints).sum * 0.3
-      val overload = math.max(0.0, cars - 0.8 * budget)
-      points - 2.2 * overload - 2 * unreachable
+      val overload = math.max(0.0, cars - (if expert then Budget else SharpBudget) * budget)
+      points - (if expert then OverloadCost else SharpOverload) * overload - 2 * unreachable
     // relaxed: any small hand of tickets will do
     val best = if relaxed then candidates(rnd.nextInt(candidates.size)) else candidates.maxBy(score)
     SortedBag.of(best.asJava)
@@ -155,7 +225,10 @@ class BotBrain(map: GameMap, level: BotLevel = BotLevel.Sharp, rnd: scala.util.R
     val dawdles = relaxed && canDraw && v.own.cards.size < 12 && rnd.nextDouble() < 0.45
     if onPlan.nonEmpty && !dawdles then
       // relaxed builds the easy short hops first and leaves the high-scoring long lines for later
-      val r = if relaxed then onPlan.minBy(_.length) else onPlan.maxBy(r => (r.length, r.level == Route.Level.OVERGROUND))
+      val r =
+        if relaxed then onPlan.minBy(_.length)
+        else if expert then onPlan.maxBy(r => (criticality(r, v), r.length, r.level == Route.Level.OVERGROUND))
+        else onPlan.maxBy(r => (r.length, r.level == Route.Level.OVERGROUND))
       return Move.Claim(r, cheapestCards(r, v, target))
 
     val anywhere = claimable(map.routes).toList
@@ -179,7 +252,7 @@ class BotBrain(map: GameMap, level: BotLevel = BotLevel.Sharp, rnd: scala.util.R
         val r = pool.maxBy(r => (useful(r), r.length, r.level == Route.Level.OVERGROUND))
         return Move.Claim(r, cheapestCards(r, v, target))
 
-    if !relaxed && openTickets == 0 && v.ticketsLeft >= 3 && v.own.carCount >= 14 then return Move.AskTickets
+    if !relaxed && openTickets == 0 && v.ticketsLeft >= 3 && v.own.carCount >= (if expert then TicketCars.toInt else 14) then return Move.AskTickets
 
     if openTickets == 0 || target.isEmpty then
       // Nothing to build toward: score long routes, keep cards flowing.
