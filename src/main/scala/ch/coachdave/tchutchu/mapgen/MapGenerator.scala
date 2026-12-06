@@ -34,6 +34,8 @@ object MapGenerator:
   val MinAngleDegrees = 32.0
   /** Minimum distance (map units) between a route and any station it does not serve. */
   val StationClearance = 20.0
+  /** Stations closer than this (map units, on a 1000-wide board) make labels collide. */
+  val MinStationSpacing = 44.0
 
   case class Edge(a: Int, b: Int, dist: Double)
 
@@ -42,7 +44,7 @@ object MapGenerator:
   def generate(data: RegionData, params: GenParams): GeneratedMap =
     val rnd = new Random(params.seed)
 
-    val outlineLatLon = data.outline.filter(_.size >= 3)
+    val outlineLatLon = LandMask.clip(data.outline.filter(_.size >= 3))
     if outlineLatLon.isEmpty then throw GenerationException(s"No boundary found for ${data.name}")
     val (proj, height) = Geometry.fitProjection(outlineLatLon.flatten, Width, Padding, MaxHeight)
     val outlinePts = outlineLatLon.map(r => r.map(proj(_)).toVector)
@@ -72,10 +74,18 @@ object MapGenerator:
     val doubleCount = math.round(selected.size * DoubleRouteShare).toInt
     val unit = findUnit(selected.map(_.dist), TargetTotalLength, doubleCount)
     val mstSet = mst.map(e => (e.a, e.b)).toSet
-    val withLength = selected
+    val scaled = selected
       .map(e => (e, carsFor(e.dist, unit)))
       .filter((e, len) => len <= 6 || mstSet((e.a, e.b)))
       .map((e, len) => (e, math.min(6, len)))
+    // Towns bunched in valleys make distances too uneven for one scale: most hops round to 1 car and the
+    // long ones drop out. Then rank the routes by distance and hand out lengths by a fixed mix instead.
+    val withLength =
+      val dropped = selected.size - scaled.size
+      val ones = scaled.count(_._2 == 1)
+      val uneven = scaled.map(_._2).sum * (1 + DoubleRouteShare) < 0.8 * TargetTotalLength ||
+        dropped > selected.size * 0.15 || ones > scaled.size * 0.35
+      if uneven then rankLengths(selected, doubleCount) else scaled
 
     // 4. Double routes between the largest neighbouring cities
     val pop = chosen.map(_._1.population).toVector
@@ -145,21 +155,23 @@ object MapGenerator:
 
   private def round1(d: Double): Double = math.round(d * 10) / 10.0
 
-  /** Greedy spread: biggest cities first, skipping any too close to one already chosen; shrink the spacing until enough are found. */
+  /**
+   * Greedy spread: biggest cities first, skipping any too close to one already chosen; shrink the spacing until
+   * enough are found. The spacing never drops below [[MinStationSpacing]]: a region whose towns crowd into a few
+   * valleys gets fewer stations (down to [[GenParams.MinCities]]) rather than a cluster of unreadable labels.
+   */
   private def pickSpread(cands: List[(GeoPlace, Pt)], target: Int, outline: List[Vector[Pt]]): List[(GeoPlace, Pt)] =
     val area = outline.map(Geometry.polygonArea).sum
-    var spacing = math.sqrt(area / target) * 0.75
-    var picked: List[(GeoPlace, Pt)] = Nil
-    var attempts = 0
-    while
+    def pick(spacing: Double) =
       val acc = mutable.ListBuffer.empty[(GeoPlace, Pt)]
       for c <- cands if acc.size < target do
         if acc.forall(a => a._2.dist(c._2) >= spacing) then acc += c
-      picked = acc.toList
-      attempts += 1
-      picked.size < target && attempts < 40
-    do spacing *= 0.92
-    picked
+      acc.toList
+    val spacings = Iterator.iterate(math.sqrt(area / target) * 0.75)(_ * 0.92).take(40).toList
+    val (roomy, tight) = spacings.partition(_ >= MinStationSpacing)
+    roomy.iterator.map(pick).find(_.size >= target)
+      .orElse(roomy.lastOption.map(pick).filter(_.size >= GenParams.MinCities))
+      .getOrElse(tight.iterator.map(pick).find(_.size >= GenParams.MinCities).getOrElse(pick(spacings.last)))
 
   private def crossesOutside(a: Pt, b: Pt, outline: List[Vector[Pt]]): Boolean =
     (1 to 9).exists { i =>
@@ -210,6 +222,20 @@ object MapGenerator:
    * players start with 4 mixed cards, so short routes let them claim something early.
    */
   private def carsFor(dist: Double, unit: Double): Int = math.max(1, math.round(math.pow(dist / unit, 2.0)).toInt)
+
+  /**
+   * Lengths by distance rank: the q-th quantile gets 1 + 6 q^gamma cars (capped at 6), with gamma chosen so the
+   * board has about `TargetTotalLength` car slots. Same order as distances, without depending on their spread.
+   */
+  private def rankLengths(edges: List[Edge], doubleCount: Int): List[(Edge, Int)] =
+    val sorted = edges.sortBy(e => (e.dist, e.a, e.b))
+    def lens(gamma: Double) = sorted.indices.map(i => math.min(6, 1 + (6 * math.pow((i + 0.5) / sorted.size, gamma)).toInt))
+    def total(gamma: Double) = { val l = lens(gamma); l.sum + (l.sum.toDouble / l.size * doubleCount).toInt }
+    var (lo, hi) = (0.4, 4.0) // total falls as gamma grows
+    for _ <- 0 until 40 do
+      val mid = (lo + hi) / 2
+      if total(mid) > TargetTotalLength then lo = mid else hi = mid
+    sorted.zip(lens(hi))
 
   /** Scale (map units per car) whose rounded lengths, plus the second track of doubles, sum to about `target`. */
   private def findUnit(dists: List[Double], target: Int, doubleCount: Int): Double =
