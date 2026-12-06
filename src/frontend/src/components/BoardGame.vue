@@ -1,5 +1,10 @@
 <template>
   <div id="board-game">
+    <div v-if="dataMap.generated" class="generated-board">
+      <TrainMap :map="dataMap.generated" :interactive="!isDisabled && !isDrawing" :claimed="claimedColors"
+        :highlightStations="[...destinations, ...possibleDestinations]" @route-click="onGeneratedRouteClick"/>
+    </div>
+    <template v-else>
     <div v-for="(r, i) in dataMap.routes" :key="r.id" class="route">
       <div v-for="chunk in r.length" :key="r.id+'_'+chunk+i" :id="r.id+'_'+chunk" @mouseover="increaseRoute(i)" @mouseleave="decreaseRoute(i)"
       :style="{ backgroundColor: getStyle(r, i), border: getBorder(r, i), scale: getTransform(r, i)}" @click="seize(r, i)"
@@ -8,6 +13,7 @@
     </div>
     <div v-for="s in dataMap.stations" :key="'station'+s.id" :style="{ backgroundColor: getBCStation(s), border: getBorderStation(s)}"
     class="station" :id="'s'+s.id"><div :class="{destination: isDestination(s), destinationSelected: isPossibleDestination(s)}"></div></div>
+    </template>
     <ItemSelector v-if="displayedTickets.length" :items="displayedTickets" :confirmChoice="onTicketsSelected" :minItems="minItems"
     maxItems="5" :areCards="false" :addPossibleDestination="addPossibleDestination" :removePossibleDestination="removePossibleDestination"
     :clearPossibleDestinations="clearPossibleDestinations" class="selector" >Please select at least {{ minItems }} ticket{{minItems > 1 ? 's' : ''}}</ItemSelector>
@@ -19,19 +25,21 @@
     :confirmChoice="OnCardsForSeizingTunnel" :minItems="0" :areCards="true" :addPossibleDestination="addPossibleDestination"
     :maxItems="1" :removePossibleDestination="removePossibleDestination"
     :clearPossibleDestinations="clearPossibleDestinations" class="selector" >Select an option if you want to pursue (Or None to renounce)</ItemSelector>
-    <img src="/img/game/map.png" alt="Board Game"/>
+    <img v-if="!dataMap.generated" src="/img/game/map.png" alt="Board Game"/>
   </div>
 </template>
 
 <script>
 
 import ItemSelector from '@/components/ItemSelector.vue'
+import TrainMap from '@/components/TrainMap.vue'
 import '@/assets/styles/stations.css'
 
 export default {
   name: 'BoardGame',
   components: {
-    ItemSelector
+    ItemSelector,
+    TrainMap
   },
   props: ['displayedTickets', 'onTicketsSelected', 'dataMap', 'isDisabled', 'cards',
     'seizeRoute', 'isDrawing', 'takenRoutesP1', 'takenRoutesP2', 'tunnelAdditonalCards',
@@ -62,12 +70,22 @@ export default {
       return new Set(this.dataMap.tickets.filter(t => this.tickets.includes(t.id))
         .flatMap(t => t.from.map(f => f.id).concat(t.to.map(f => f.id))))
     },
+    claimedColors () {
+      const claimed = {}
+      this.takenRoutesP1.forEach(i => { claimed[this.dataMap.routes[i].id] = '#ec407a' })
+      this.takenRoutesP2.forEach(i => { claimed[this.dataMap.routes[i].id] = '#26c6da' })
+      return claimed
+    },
     possibleDestinations () {
       return new Set(this.dataMap.tickets.filter(t => this.currentSelectedTickets.includes(t.id))
         .flatMap(t => t.from.map(f => f.id).concat(t.to.map(f => f.id))))
     }
   },
   methods: {
+    onGeneratedRouteClick (route) {
+      const index = this.dataMap.routes.findIndex(r => r.id === route.id)
+      if (index >= 0) this.seize(this.dataMap.routes[index], index)
+    },
     isDestination ({ id }) {
       return this.destinations.has(id)
     },
@@ -206,6 +224,10 @@ export default {
 img {
   width: min(65vw, 1120px);
   display: flex;
+}
+
+.generated-board {
+  width: min(65vw, 1120px);
 }
 
 @media (max-width: 1200px) {

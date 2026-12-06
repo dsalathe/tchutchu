@@ -35,7 +35,7 @@ class OsmRegionSource(
 ) extends RegionSource:
 
   private val log = LoggerFactory.getLogger(classOf[OsmRegionSource])
-  private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build()
+  private val http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build()
   private val json = JsonMapper.builder().build()
   private val permit = new Semaphore(1, true)
   /** Regions wider than this (degrees) would make Overpass queries too heavy. */
@@ -63,7 +63,9 @@ class OsmRegionSource(
       json.readTree(res.body())
     catch
       case e: RegionSourceUnavailableException => throw e
-      case e: java.io.IOException => throw RegionSourceUnavailableException("OpenStreetMap service unreachable, try again later", e)
+      case e: java.io.IOException =>
+        log.warn("OSM request to {} failed", req.uri().getHost, e)
+        throw RegionSourceUnavailableException(s"OpenStreetMap service unreachable (${req.uri().getHost}: ${e.getClass.getSimpleName}), try again later", e)
       case e: InterruptedException =>
         Thread.currentThread().interrupt()
         throw RegionSourceUnavailableException("Interrupted", e)

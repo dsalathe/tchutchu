@@ -53,7 +53,8 @@
     :additionalCardsOptions="additionalCardsOptions"
     :onCardsForTunnelChosen="onCardsForTunnelChosen"
     :updatedStateCount="updatedState"
-    :isGameOver="isGameOver" />
+    :isGameOver="isGameOver"
+    :generatedMap="generatedMap" />
   <footer>TchuTchu is a non-profit, open-source railway board game, originally built as a learning project on top of the EPFL CS-108 <em>tCHu</em> course material.
   Source code available on <a href="https://github.com/dsalathe/tchutchu">github</a>.
   </footer>
@@ -128,6 +129,8 @@ export default {
       possibleTickets: this.retrieve('possibleTickets', []),
       // TUNNEL CLAIMING CARDS
       additionalCardsOptions: this.retrieve('additionalCardsOptions', []),
+      // Generated board for this game (null = classic Swiss board)
+      generatedMap: this.retrieve('generatedMap', null),
       // turn tracking
       updatedState: this.retrieve('updatedState', 0),
       isGameOver: this.retrieve('isGameOver', false)
@@ -162,6 +165,10 @@ export default {
         }, { id: 'topic' })
         this.stompClient.subscribe('/user/queue/tchu-events', notification => {
           const msg = JSON.parse(notification.body)
+          if (msg.messageId === 'MAP') {
+            this.generatedMap = this.persist('generatedMap', msg.data ? JSON.parse(msg.data) : null)
+            return
+          }
           this.addMessage(msg)
           if (msg.messageId === 'INIT_PLAYERS') {
             this.unsubscribeGeneral()

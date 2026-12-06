@@ -45,9 +45,9 @@
               :x="c.x - c.w / 2" :y="c.y - c.h / 2" :width="c.w" :height="c.h" rx="1.8"
               :transform="`rotate(${c.angle} ${c.x} ${c.y})`"
               :fill="claimed[r.id] || colorOf(r.color)"
-              :stroke="r.tunnel ? '#2b2b2b' : '#4a4a4a'"
-              :stroke-width="r.tunnel ? 1.6 : 0.9"
-              :stroke-dasharray="r.tunnel ? '3 1.6' : null"
+              :stroke="claimed[r.id] ? '#111' : r.tunnel ? '#2b2b2b' : '#4a4a4a'"
+              :stroke-width="claimed[r.id] ? 2.4 : r.tunnel ? 1.6 : 0.9"
+              :stroke-dasharray="r.tunnel && !claimed[r.id] ? '3 1.6' : null"
               :opacity="dim(r) ? 0.35 : 1"/>
       </g>
     </g>

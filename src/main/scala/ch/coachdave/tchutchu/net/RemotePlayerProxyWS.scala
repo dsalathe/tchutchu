@@ -4,13 +4,15 @@ import ch.coachdave.tchutchu.SortedBag
 import ch.coachdave.tchutchu.game.{Card, Player, PlayerId, PlayerState, PublicGameState, Ticket}
 import ch.coachdave.tchutchu.gui.Info
 import ch.coachdave.tchutchu.model.ClientNotification
-import ch.coachdave.tchutchu.net.Serdes.{bagOfCard, bagOfTicket, listOfBagOfCard, listOfString, playerId, playerIdNoNull, playerState, publicGameState, string, integer}
+import ch.coachdave.tchutchu.net.Serdes.{bagOfCard, listOfBagOfCard, listOfString, playerId, playerIdNoNull, string, integer}
 import org.springframework.messaging.simp.SimpMessagingTemplate
 
 object RemotePlayerProxyWS:
-  def apply(messagingTemplate : SimpMessagingTemplate, username: String, info: Info): RemotePlayerProxyWS = new RemotePlayerProxyWS(messagingTemplate, username, info)
+  def apply(messagingTemplate : SimpMessagingTemplate, username: String, info: Info, serdes: MapSerdes = Serdes.classic): RemotePlayerProxyWS =
+    new RemotePlayerProxyWS(messagingTemplate, username, info, serdes)
 
-case class RemotePlayerProxyWS(messagingTemplate : SimpMessagingTemplate, username: String, info: Info) extends Player:
+case class RemotePlayerProxyWS(messagingTemplate : SimpMessagingTemplate, username: String, info: Info, serdes: MapSerdes) extends Player:
+  import serdes.{bagOfTicket, playerState, publicGameState}
 
   private def sendMessage(id: MessageId, args: String*): Unit =
     messagingTemplate.convertAndSendToUser(username, "/queue/tchu-events", ClientNotification(id.toString, args.mkString(" ")))
@@ -56,7 +58,7 @@ case class RemotePlayerProxyWS(messagingTemplate : SimpMessagingTemplate, userna
 
   override def congratulate(winner: Option[PlayerId]): Unit = sendMessage(MessageId.CONGRATULATE, playerId.serialize(winner))
 
-  override def withNewChannel(channelId: String): Player = RemotePlayerProxyWS(messagingTemplate, channelId, info)
+  override def withNewChannel(channelId: String): Player = RemotePlayerProxyWS(messagingTemplate, channelId, info, serdes)
 
   private def correctDoubledTickets(tickets: String): String =
     val indices: List[Int] = tickets.split(",").toList.map(integer.deserialize)

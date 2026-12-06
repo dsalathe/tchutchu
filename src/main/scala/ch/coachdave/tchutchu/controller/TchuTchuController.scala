@@ -2,7 +2,11 @@ package ch.coachdave.tchutchu.controller
 
 import ch.coachdave.tchutchu.ai.RandomPlayer
 import ch.coachdave.tchutchu.SortedBag
-import ch.coachdave.tchutchu.game.{ChMap, Game, GameState, Player, PlayerId, Ticket}
+import ch.coachdave.tchutchu.game.{Game, GameMap, GameState, Player, PlayerId, Ticket}
+import ch.coachdave.tchutchu.mapgen.{GenParams, MapService}
+import ch.coachdave.tchutchu.net.MapSerdes
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.scala.DefaultScalaModule
 import ch.coachdave.tchutchu.model.{ClientNotification, MetaAction, TchuMessage}
 import ch.coachdave.tchutchu.net.{MessageId, RemotePlayerProxyWS}
 import ch.coachdave.tchutchu.gui.Info
@@ -27,7 +31,9 @@ import scala.annotation.tailrec
 import scala.collection.mutable
 
 @Controller
-class TchuTchuController {
+class TchuTchuController(mapService: MapService) {
+
+  private val mapJson = JsonMapper.builder().addModule(DefaultScalaModule).build()
 
   def getCache[K, V](neutralE: V): Cache[K, V] = CacheBuilder.newBuilder().expireAfterAccess(24, TimeUnit.HOURS).asInstanceOf[CacheBuilder[K, V]]
     .build(new CacheLoader[K, V] {
@@ -44,6 +50,7 @@ class TchuTchuController {
   private val userIdToPlayerId: Cache[String, PlayerId] = getCache(null)
   private val gameIdToGameState: Cache[String, GameState] = getCache(null)
   private val shortNameGameToGameId: Cache[String, String] = getCache("")
+  private val gameIdToMap: Cache[String, GameMap] = getCache(GameMap.swiss)
 
   private val queue = new ConcurrentLinkedQueue[String]()
 
@@ -56,9 +63,11 @@ class TchuTchuController {
     message.metaAction match
       case INIT_GAME =>
         require(!(userIdToGameId.asMap() containsKey userId)) //TODO IllegalArgument controller advice?
-        val playerData::shortName::_ : List[String] = message.data.split(" ").toList
+        val playerData::shortName::mapSpec : List[String] = message.data.split(" ").toList
         val (playerName, playerPicture) = parsePlayerData(string.deserialize(playerData))
-        val gameId: String = initGame(playerName, playerPicture, principal, userId)
+        val gameMap = mapSpec.headOption.map(spec => loadMap(spec, principal)).getOrElse(GameMap.swiss)
+        sendMap(principal, gameMap)
+        val gameId: String = initGame(playerName, playerPicture, principal, userId, gameMap)
         val confirmedShortName = determineShortName(shortName)
         shortNameGameToGameId.asMap().put(confirmedShortName, gameId)
         val okPrefix = if confirmedShortName == shortName then "ok" else "nok"
@@ -69,16 +78,20 @@ class TchuTchuController {
         val playerData::shortName::Nil : List[String] = message.data.split(" ").toList
         val (playerName, playerPicture) = parsePlayerData(string.deserialize(playerData))
         val playerId: PlayerId = PlayerId.PLAYER_2
-        joinGame(principal, userId, shortNameGameToGameId.asMap().get(shortName), playerName, playerPicture, playerId)
+        val gameId = shortNameGameToGameId.asMap().get(shortName)
+        sendMap(principal, mapOf(gameId))
+        joinGame(principal, userId, gameId, playerName, playerPicture, playerId)
         shortNameGameToGameId.asMap().remove(shortName)
         //TODO messaging tells player blabla joined the game?
 
       case JOIN_ANY_GAME =>
         val (playerName, playerPicture) = parsePlayerData(string.deserialize(message.data))
         if queue.isEmpty then
-          queue.add(initGame(playerName, playerPicture, principal, userId))
+          sendMap(principal, GameMap.swiss)
+          queue.add(initGame(playerName, playerPicture, principal, userId, GameMap.swiss))
         else
           val gameId = queue.remove()
+          sendMap(principal, GameMap.swiss)
           joinGame(principal, userId, gameId, playerName, playerPicture, PlayerId.PLAYER_2)
 
       case RECONNECT =>
@@ -89,6 +102,7 @@ class TchuTchuController {
         else
           val gs = gameIdToGameState.asMap.get(gameId)
           val playerId = userIdToPlayerId.asMap.get(userId)
+          sendMap(principal, mapOf(gameId))
           gameIdToGameState.asMap.put(gameId, Game.updatePlayer(gs, principal.getName, playerId))
 
       case PLAY =>//TODO add FORFEIT action here?
@@ -99,7 +113,7 @@ class TchuTchuController {
         else
           val gs = gameIdToGameState.asMap.get(gameId)
           val playerId = userIdToPlayerId.asMap.get(userId)
-          val newGameState = Game.updateGame(gs, playerId, message.playAction, message.data)
+          val newGameState = Game.updateGame(gs, playerId, message.playAction, message.data, MapSerdes(mapOf(gameId)))
 
           if newGameState.isOver then {
             Game.endPhase(newGameState)
@@ -129,7 +143,7 @@ class TchuTchuController {
 
   private def joinGame(principal: Principal, userId: String, gameId: String, playerName: String, playerPicture: String, playerId: PlayerId): Unit = {
     val completedInitialGameState: GameState = Game.joiningGame(gameIdToGameState.asMap.get(gameId),
-      RemotePlayerProxyWS(messagingTemplate, principal.getName, new Info(playerName, playerPicture)), playerId)
+      RemotePlayerProxyWS(messagingTemplate, principal.getName, new Info(playerName, playerPicture), MapSerdes(mapOf(gameId))), playerId)
     gameIdToGameState.asMap.put(gameId, completedInitialGameState)
     userIdToGameId.asMap().put(userId, gameId)
     userIdToPlayerId.asMap().put(userId, playerId)
@@ -137,11 +151,13 @@ class TchuTchuController {
       ClientNotification(MessageId.USER_ID.toString, userId))
   }
 
-  private def initGame(playerName: String, playerPicture: String, principal: Principal, userId: String) = {
-    val tickets: SortedBag[Ticket] = SortedBag.of(ChMap.tickets.asJava)
+  private def initGame(playerName: String, playerPicture: String, principal: Principal, userId: String, gameMap: GameMap) = {
+    val tickets: SortedBag[Ticket] = SortedBag.of(gameMap.tickets.asJava)
     val playerId: PlayerId = PlayerId.PLAYER_1
-    val initialGs: GameState = Game.initGame(RemotePlayerProxyWS(messagingTemplate, username = principal.getName, info = new Info(playerName, playerPicture)), playerId, tickets)
+    val initialGs: GameState = Game.initGame(RemotePlayerProxyWS(messagingTemplate, username = principal.getName,
+      info = new Info(playerName, playerPicture), serdes = MapSerdes(gameMap)), playerId, tickets)
     val gameId = generateGameId()
+    gameIdToMap.asMap.put(gameId, gameMap)
     gameIdToGameState.asMap.put(gameId, initialGs)
     userIdToGameId.asMap().put(userId, gameId)
     userIdToPlayerId.asMap().put(userId, playerId)
@@ -149,6 +165,24 @@ class TchuTchuController {
       ClientNotification(MessageId.USER_ID.toString, userId))
     gameId
   }
+
+  private def mapOf(gameId: String): GameMap = Option(gameId).flatMap(id => Option(gameIdToMap.asMap.get(id))).getOrElse(GameMap.swiss)
+
+  /** Map spec from the client: base64 of "cities|seed|region". Falls back to the Swiss board if it cannot be generated. */
+  private def loadMap(spec: String, principal: Principal): GameMap =
+    try
+      val cities :: seed :: regionParts = string.deserialize(spec).split("\\|", -1).toList: @unchecked
+      GameMap.from(mapService.generate(GenParams(regionParts.mkString("|"), cities.toInt, seed.toLong)))
+    catch
+      case e: Exception =>
+        messagingTemplate.convertAndSendToUser(principal.getName, "/queue/tchu-events",
+          ClientNotification(MessageId.RECEIVE_INFO.toString, string.serialize(s"Could not load that map (${e.getMessage}); playing on Switzerland instead.")))
+        GameMap.swiss
+
+  /** Tells the client which board to draw: an empty payload for Switzerland, otherwise the generated map as JSON. */
+  private def sendMap(principal: Principal, gameMap: GameMap): Unit =
+    val payload = gameMap.generated.map(m => mapJson.writeValueAsString(m)).getOrElse("")
+    messagingTemplate.convertAndSendToUser(principal.getName, "/queue/tchu-events", ClientNotification(MessageId.MAP.toString, payload))
 
   /** Parse player data in format "name" or "name|pictureUrl" */
   private def parsePlayerData(data: String): (String, String) = {
