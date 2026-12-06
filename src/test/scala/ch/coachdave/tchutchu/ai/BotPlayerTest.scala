@@ -12,7 +12,7 @@ import scala.jdk.CollectionConverters.*
 /** Plays whole games between two bots, driving them the way the controller does. */
 class BotPlayerTest extends AnyFunSuite:
 
-  private case class Result(finalState: GameState, moves: Int, fallbacks: Int)
+  private case class Result(finalState: GameState, moves: Int, fallbacks: Int, maxHand: Int, avgHand: Double)
 
   private def playOut(map: GameMap, maxMoves: Int = 3000): Result =
     val pending = scala.collection.mutable.Set[PlayerId]()
@@ -22,11 +22,15 @@ class BotPlayerTest extends AnyFunSuite:
     var gs = Game.joiningGame(Game.initGame(b1, PlayerId.PLAYER_1, SortedBag.of(map.tickets.asJava)), b2, PlayerId.PLAYER_2)
     var moves = 0
     var fallbacks = 0
+    var maxHand = 0
+    var handSum = 0L
+    var handN = 0
     while !gs.isOver && moves < maxMoves && pending.nonEmpty do
       val id = pending.head
       pending -= id
       val bot = bots(id)
       bot.woken()
+      gs.playerState(id).foreach { ps => maxHand = maxHand max ps.cardCount; handSum += ps.cardCount; handN += 1 }
       bot.nextAction(gs).foreach { case (action, data) =>
         moves += 1
         gs =
@@ -36,10 +40,10 @@ class BotPlayerTest extends AnyFunSuite:
             val (a, d) = bot.fallbackAction(gs).getOrElse(fail(s"no fallback after ${e.getMessage}"))
             Game.updateGame(gs, id, a, d, MapSerdes(map))
       }
-    Result(gs, moves, fallbacks)
+    Result(gs, moves, fallbacks, maxHand, handSum.toDouble / (handN max 1))
 
   private def check(name: String, map: GameMap): Unit =
-    for seed <- 1 to 3 do
+    for seed <- 1 to sys.props.get("botGames").map(_.toInt).getOrElse(3) do
       val r = playOut(map)
       assert(r.finalState.isOver, s"$name game $seed did not finish after ${r.moves} moves")
       assert(r.fallbacks <= 2, s"$name game $seed needed ${r.fallbacks} fallback moves")
@@ -49,7 +53,8 @@ class BotPlayerTest extends AnyFunSuite:
         assert(ps.ticketCount >= 3)
       }
       val scores = PlayerId.ALL.map(id => r.finalState.playerState(id).get.finalPoints)
-      info(s"$name game $seed: ${r.moves} moves, final points ${scores.mkString(" vs ")}")
+      info(f"$name game $seed: ${r.moves} moves, final points ${scores.mkString(" vs ")}, hand max ${r.maxHand} avg ${r.avgHand}%.1f")
+      assert(r.maxHand <= 30, s"$name: a bot hoarded ${r.maxHand} cards")
       assert(scores.max > 20, s"$name: bots should score, got $scores")
 
   test("two bots finish a game on the classic Swiss board") {
