@@ -60,10 +60,11 @@ class OsmRegionSource(
       val res = http.send(req, HttpResponse.BodyHandlers.ofString(UTF_8))
       if res.statusCode() != 200 then
         log.warn("OSM request {} failed with {}", req.uri().getHost, res.statusCode())
-        throw RegionSourceUnavailableException(s"OpenStreetMap service answered ${res.statusCode()}, try again later")
+        throw RegionSourceUnavailableException(s"${req.uri().getHost} answered ${res.statusCode()}: ${OsmRegionSource.snippet(res.body())}")
       try json.readTree(res.body())
       catch case e: tools.jackson.core.JacksonException =>
-        throw RegionSourceUnavailableException(s"${req.uri().getHost} returned an unreadable answer, try again later", e)
+        log.warn("Unreadable answer from {}: {}", req.uri().getHost, OsmRegionSource.snippet(res.body(), 600))
+        throw RegionSourceUnavailableException(s"${req.uri().getHost} returned an unreadable answer: ${OsmRegionSource.snippet(res.body())}", e)
     catch
       case e: RegionSourceUnavailableException => throw e
       case e: java.io.IOException =>
@@ -108,20 +109,28 @@ class OsmRegionSource(
          |""".stripMargin
     val body = "data=" + URLEncoder.encode(query, UTF_8)
     val endpoints = overpassUrls.split(",").map(_.trim).filter(_.nonEmpty).toList
-    def attempt(urls: List[String]): JsonNode = urls match
+    def attempt(urls: List[String], failures: List[String] = Nil): JsonNode = urls match
       case url :: rest =>
         val req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(120))
           .header("User-Agent", userAgent)
+          .header("Accept", "application/json")
           .header("Content-Type", "application/x-www-form-urlencoded")
           .POST(HttpRequest.BodyPublishers.ofString(body)).build()
         try send(req)
-        catch case e: RegionSourceUnavailableException if rest.nonEmpty =>
-          log.warn("Overpass endpoint {} failed ({}), trying the next one", url, e.getMessage)
-          attempt(rest)
+        catch case e: RegionSourceUnavailableException =>
+          log.warn("Overpass endpoint {} failed ({})", url, e.getMessage)
+          val all = failures :+ e.getMessage
+          if rest.nonEmpty then attempt(rest, all)
+          else throw RegionSourceUnavailableException(s"All Overpass servers failed, try again later. ${all.mkString(" | ")}", e)
       case Nil => throw RegionSourceUnavailableException("No Overpass endpoint configured")
     OsmRegionSource.parseElements(attempt(endpoints).path("elements").values().asScala.toList)
 
 object OsmRegionSource:
+
+  /** A short single-line excerpt of a response body, for error messages. */
+  def snippet(body: String, max: Int = 160): String =
+    val flat = Option(body).getOrElse("").replaceAll("<[^>]*>", " ").replaceAll("\\s+", " ").trim
+    if flat.isEmpty then "(empty body)" else if flat.length <= max then flat else flat.take(max) + "…"
 
   private def parsePopulation(tags: JsonNode, kind: String): Long =
     val raw = tags.path("population").asString("").replaceAll("[\\s,.'’]", "")
