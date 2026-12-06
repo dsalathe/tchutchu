@@ -53,10 +53,8 @@
     :onCardsForTunnelChosen="onCardsForTunnelChosen"
     :updatedStateCount="updatedState"
     :isGameOver="isGameOver" />
-  <footer>This game is a re-creation of the game <strong>Ticket to ride: Switzerland</strong> from <strong>Day of Wonders.</strong>
-  This project is for educational purposes only and is not intended for commercial use. This is a non-profit project and is not affiliated with the original game or its designers.
-  All game assets, including names, trademarks, and copyrighted materials, belong to their respective owners.
-  Source code available on <a href="https://github.com/dsalathe/tchutchu">github</a>. See official website of the publisher <a href="https://www.daysofwonder.com/en/">here</a>.
+  <footer>TchuTchu is a non-profit, open-source railway board game, originally built as a learning project on top of the EPFL CS-108 <em>tCHu</em> course material.
+  Source code available on <a href="https://github.com/dsalathe/tchutchu">github</a>.
   </footer>
   <Debug
   v-if="isDev"

@@ -29,7 +29,7 @@
             One cool thing with software engineering is that we can often merge coding and almost any passion together: let's digitalize one of my favorite board games!
           </p>
           <p>
-            As a side project, I wanted to <em>web-appify</em> "Ticket to Ride: Switzerland" to continue learning and improving my technical skills,
+            As a side project, I wanted to <em>web-appify</em> a railway board game set in Switzerland to continue learning and improving my technical skills,
             particularly those that I don't have the opportunity to use in my day-to-day job.
             I saw this project as an opportunity to exercise my skills in software architecture and to learn more about frontend technologies.
             I believe that this project would be of interest to other developers as it tackles complex problems
@@ -40,7 +40,7 @@
         <section id="introduction--game">
           <h3>Game Description</h3>
           <p>
-            In Ticket to Ride: Switzerland, players are tasked with building the most efficient and successful railway network across the country.
+            In TchuTchu, players are tasked with building the most efficient and successful railway network across the country.
             Players collect and play train cards to claim railway routes on a map of Switzerland, connecting cities and earning points in the process.
             The game also includes destination tickets, which are cards that challenge players to connect specific cities using a certain number of train cards.
             The player with the most points at the end of the game is the winner. In addition to building their own railway network,
@@ -54,7 +54,7 @@
             With this short game description in mind and with the web-based constraint, we can highlight the following challenges we have to address:
             <ul>
               <li>
-                <strong>Splitting client-server concerns:</strong> One of the main challenges in creating a web-based version of Ticket to Ride: Switzerland
+                <strong>Splitting client-server concerns:</strong> One of the main challenges in creating a web-based railway board game
                 is separating the client-server concerns. The client-side of the application will be responsible for displaying the game board,
                 rendering the game state, and capturing user input. The server-side of the application will be responsible for managing the game state,
                 enforcing the game rules, and facilitating communication between players. It is important to carefully design the client-server interface to ensure
@@ -85,7 +85,7 @@
                 meaning that if a player gets disconnected, they should be able to reconnect to their game.
               </li>
               <li>
-                <strong>User interface: </strong> Ticket to Ride is a complex game for beginners. We should help users as best as possible by providing clear
+                <strong>User interface: </strong> TchuTchu is a complex game for beginners. We should help users as best as possible by providing clear
                 instructions and guidance throughout the game. This will involve designing intuitive and user-friendly interfaces, as well as implementing helpful
                 features such as tutorials and in-game hints.
               </li>
@@ -234,7 +234,7 @@
         <section id="architecture--communication">
           <h3>Communication</h3>
           <p>
-            While Ticket to Ride is a turn-based game, it's still important to design an efficient communication system to support instant messaging.
+            While TchuTchu is a turn-based game, it's still important to design an efficient communication system to support instant messaging.
             We want to control the scope of chats and game notifications to only include the relevant players, and we also want to ensure that the system is horizontally scalable.
           </p>
           <p>
@@ -271,7 +271,7 @@
             When designing more complex interactions, it is important to base our thoughts on well-known design patterns to strive for an easily maintainable application.
             A non-exhaustive list of used patterns includes Singleton, Builder, Strategy, and State.
             Additionally, we should carefully use efficient algorithms to solve different problems.
-            For instance, in Ticket to Ride, players receive points at the end of the game for each ticket successfully connected.
+            For instance, in TchuTchu, players receive points at the end of the game for each ticket successfully connected.
             This means they win points if there exists a set of routes connecting point A to point B.
             Here is a question for you: how would you determine efficiently the validity of each players ticket,
             given their list of tickets as well as their list of owned routes?

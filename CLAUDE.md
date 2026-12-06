@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-TchuTchu is a Scala 3 implementation of the board game "Tickets to Ride" (Swiss variant). It's a full-stack web application with a Spring Boot backend, Vue.js 3 frontend, and real-time WebSocket multiplayer support.
+TchuTchu is an original multiplayer railway route-building board game written in Scala 3, played on a map of Switzerland. Do not name or reference other commercial board games in the product. It's a full-stack web application with a Spring Boot backend, Vue.js 3 frontend, and real-time WebSocket multiplayer support.
 
 ## Build & Run Commands
 
