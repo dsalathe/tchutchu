@@ -1,19 +1,24 @@
 <template>
   <div class="main-state-info">
-    <div v-for="(player, i) in players" :key="i" class="player-section">
-      <ul>
-        <li class="player-header">
-          <span v-if="shouldShowAvatar(i)" class="avatar-wrapper" :class="getAvatarBorderClass(i)">
-            <img :src="getAvatarUrl(i)" :alt="player.name" class="player-avatar" @error="handleImageError($event, i)" />
-          </span>
-          <span v-else :id="'dotp'+ (i+1)" class="dot"></span>
+    <div v-for="(player, i) in players" :key="i" class="player-section" :class="['p' + (i + 1), { playing: isPlaying(i), me: ownId === i }]">
+      <div class="player-header">
+        <span v-if="shouldShowAvatar(i)" class="avatar-wrapper" :class="getAvatarBorderClass(i)">
+          <img :src="getAvatarUrl(i)" :alt="player.name" class="player-avatar" @error="handleImageError($event, i)" />
+        </span>
+        <span v-else :id="'dotp'+ (i+1)" class="dot">{{ initial(player.name) }}</span>
+        <span class="player-name">
           <strong>{{ limit(player.name, 12) }}</strong>
-        </li>
-        <li>- {{ player.tickets }} tickets</li>
-        <li>- {{ player.cards }} cards</li>
-        <li>- {{ player.wagons }} wagons</li>
-        <li>- {{ player.points }} points</li>
-      </ul>
+          <small>{{ ownId === i ? 'you' : 'rival' }}<template v-if="isPlaying(i)"> · playing</template></small>
+        </span>
+      </div>
+      <dl class="figures">
+        <div><dt>pts</dt><dd>{{ player.points }}</dd></div>
+        <div><dt>wagons</dt><dd>{{ player.wagons }}</dd></div>
+        <div><dt>cards</dt><dd>{{ player.cards }}</dd></div>
+        <div><dt>tickets</dt><dd>{{ player.tickets }}</dd></div>
+      </dl>
+      <!-- plain text for tests and screen readers -->
+      <span class="sr-only">{{ player.name }} - {{ player.tickets }} tickets - {{ player.cards }} cards - {{ player.wagons }} wagons - {{ player.points }} points</span>
     </div>
   </div>
 </template>
@@ -23,7 +28,7 @@ import { mapGetters } from 'vuex'
 
 export default {
   name: 'StateInfo',
-  props: ['player1', 'player2', 'ownId'],
+  props: ['player1', 'player2', 'ownId', 'currentPlayerId', 'isGameOver'],
   computed: {
     ...mapGetters('auth', ['isAuthenticated', 'user', 'userPicture']),
     players () {
@@ -31,6 +36,12 @@ export default {
     }
   },
   methods: {
+    isPlaying (i) {
+      return !this.isGameOver && this.currentPlayerId === i
+    },
+    initial (name) {
+      return (name || '?').trim().charAt(0).toUpperCase()
+    },
     limit (text, maxChars) {
       if (text.length <= maxChars) {
         return text
@@ -72,72 +83,103 @@ export default {
 </script>
 
 <style scoped>
-
-li {
-  font-size: min(1vw, 20px);
-}
-
-ul {
-  list-style-type: none;
-  margin: 0;
-  padding: 0;
-}
-
 .main-state-info {
-  display: flex;
-  justify-content: space-around;
-  background-image: linear-gradient(to right, rgba(255, 182, 193, 0.5), white, rgb(173, 216, 230, 0.5));
-  padding: 10px;
-  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
+
+.player-section {
+  position: relative;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 10px 10px 8px;
+  overflow: hidden;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.player-section::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: var(--pc);
+}
+.p1 { --pc: var(--p1); }
+.p2 { --pc: var(--p2); }
+.player-section.playing {
+  box-shadow: 3px 3px 0 var(--pc);
+  transform: translate(-1px, -1px);
+}
+.player-section.playing .player-name small { color: var(--signal); font-weight: 600; }
 
 .player-header {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  margin: 2px 0 8px;
 }
+.player-name { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.player-name strong { font-family: var(--font-display); font-size: min(1.15vw, 18px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-name small { font-family: var(--font-mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  margin: 0;
+  background: var(--board);
+  border-radius: 6px;
+  padding: 5px 4px;
+}
+.figures div { text-align: center; }
+.figures dt { font-family: var(--font-mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: #9fa9a8; }
+.figures dd { margin: 0; font-family: var(--font-mono); font-weight: 600; font-size: min(1.2vw, 18px); color: var(--amber); }
 
 .avatar-wrapper {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: max(1.5vw, 24px);
-  height: max(1.5vw, 24px);
+  flex: none;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   overflow: hidden;
-  border: 3px solid;
-}
-
-.avatar-border-red {
-  border-color: #DA291C;
-  box-shadow: 0 0 4px rgba(218, 41, 28, 0.5);
-}
-
-.avatar-border-blue {
-  border-color: #0066cc;
-  box-shadow: 0 0 4px rgba(0, 102, 204, 0.5);
+  border: 3px solid var(--pc);
 }
 
 .player-avatar {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 50%;
 }
 
 .dot {
-  height: 0.75vw;
-  width: 0.75vw;
-  min-width: 12px;
-  min-height: 12px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  border: 1px solid black;
-  display: inline-block;
+  background: var(--pc);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  border: 2px solid var(--ink);
 }
-#dotp1 {
-  background-color:lightpink;
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
-#dotp2 {
-  background-color: lightblue;
+
+@media (max-width: 1200px) {
+  .player-section { padding: 6px 4px 4px; }
+  .figures dd { font-size: 12px; }
+  .figures dt { font-size: 7px; }
+  .dot, .avatar-wrapper { width: 20px; height: 20px; font-size: 11px; }
 }
 </style>

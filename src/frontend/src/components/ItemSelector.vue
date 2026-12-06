@@ -10,7 +10,7 @@
       <span v-for="card in listOfCards(i)" :key="card"> <GameCard :color="card" class="smallCard" /> </span></button>
     </div>
     <div class="item-footer">
-      <button class="confirmer" @click="onConfirm" :disabled="!isThereEnoughItems">Confirm choice </button>
+      <button class="confirmer" @click="onConfirm" :disabled="!isThereEnoughItems">Confirm</button>
     </div>
   </div>
 </template>
@@ -113,133 +113,108 @@ export default {
 </script>
 
 <style scoped>
-
-h3, button {
-  font-family: Helvetica, Arial, sans-serif;
+.selector {
+  display: flex;
+  flex-direction: column;
+  width: 440px;
+  max-height: 72vh;
+  position: absolute;
+  z-index: 999;
+  top: 24px;
+  left: 24px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 var(--ink), 0 30px 60px -20px rgba(0, 0, 0, .45);
+  overflow: hidden;
+  resize: both;
+  animation: pop .18s ease-out;
 }
+@keyframes pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 
 .item-head {
-  width: calc(100% - 6px);
-  cursor: grabbing;
-  text-align: center;
-  border-radius: 3px;
-  margin: 2px 2px 10px 2px;
-  border: 1px solid black;
-  background-color: rgb(150, 150, 95);
+  cursor: grab;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 10px 16px;
+}
+.item-head:active { cursor: grabbing; }
+.item-head h3 {
+  margin: 0;
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .item-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  overflow-y: scroll;
-  max-height: 800px;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.itemChoice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color .12s ease, background-color .12s ease;
+}
+.itemChoice:hover { border-color: var(--ink-2); background: #fff; }
+.itemChoice.selected {
+  border-color: var(--signal);
+  background: #fff3ef;
+  box-shadow: inset 4px 0 0 var(--signal);
 }
 
 .item-footer {
-  margin-top: 20px;
-}
-
-button {
-  background-color:palegoldenrod;
-}
-
-button:hover {
-  background-color: rgb(159, 160, 95);
-}
-
-.selected:hover {
-  background-color: #be1006;
-}
-
-.selector {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  /* gap: 10px; */
-  width: 420px;
-  padding-bottom: 10px;
-  border-radius: 10px;
-  background-color: rgb(200, 200, 135);
-  opacity: 0.95;
-  resize: both;
-  overflow: scroll;
-  max-height: 70vh;
-  position: absolute;
-  z-index: 999;
-}
-
-.selector:hover {
-  opacity: 0.97;
-}
-
-.selected {
-  background-color: #ee3016;
-  border: 2px solid #380f09;
+  justify-content: flex-end;
+  padding: 0 14px 14px;
 }
 
 .confirmer {
-  height: 50px;
-  font-weight: bold;
-  width: 150px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  padding: .55em 1.5em;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--signal);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink);
 }
-
-.confirmer {
-  --clr: #380f09;
-  --outline: 2px solid #380f09;
-  color: var(--clr);
-  outline: var(--outline);
-  border: var(--outline);
-  outline-offset: -2px;
-  transition: outline-width 200ms ease, outline-offset 200ms ease;
-}
-.confirmer:hover, .confirmer:focus {
-  outline: var(--outline);
-  outline-width: 8px;
-  outline-offset: -8px;
-}
-
-.confirmer:disabled,
-.confirmer[disabled]:hover {
-  background-color: #ccc;
-  outline-width: 0px;
-}
+.confirmer:hover { background: var(--signal-dark); }
+.confirmer:active { transform: translate(3px, 3px); box-shadow: none; }
+.confirmer:disabled { background: #cfc7b8; color: #6f675c; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0 var(--ink); }
 
 .smallCard {
-  height: 70px;
-  width: 40px;
+  height: 54px;
+  width: 36px;
   rotate: 90deg;
-  margin: -10px 20px -10px 20px;
-
+  margin: -12px 6px;
 }
 
 @media (max-width: 1200px) {
-  .selector {
-    opacity: 0.9;
-    font-size: 7px;
-    width: 120px;
-    padding-bottom: 5px;
-  }
-
-  .item-body {
-    gap: 2px;
-  }
-  .confirmer {
-    font-size: 7px;
-    height: 20px;
-    font-weight: bold;
-    width: 110px;
-  }
-
-  .itemChoice {
-    font-size: 10px;
-  }
-
-  .smallCard {
-  height: 17px;
-  width: 10px;
-  rotate: 90deg;
-  margin: -5px 5px -6px 5px;
-}
+  .selector { width: 220px; top: 6px; left: 6px; }
+  .item-head { padding: 4px 8px; }
+  .item-head h3 { font-size: 10px; }
+  .item-body { gap: 3px; padding: 6px; }
+  .itemChoice { font-size: 10px; padding: 4px 6px; }
+  .item-footer { padding: 0 6px 6px; }
+  .confirmer { font-size: 10px; padding: .3em .9em; }
+  .smallCard { height: 17px; width: 11px; margin: -5px 5px -6px 5px; }
 }
 </style>

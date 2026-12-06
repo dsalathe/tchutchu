@@ -1,0 +1,137 @@
+/* TchuTchu design system: "Alpine timetable".
+   Warm paper and contour lines for the land, a slate departure board for data, signal red for action. */
+
+:root {
+  --paper: #f3ecdf;
+  --paper-2: #ebe1cf;
+  --card: #fffaf1;
+  --ink: #1d1b18;
+  --ink-2: #4a4540;
+  --muted: #857c70;
+  --line: #d8ccb6;
+  --signal: #da291c;
+  --signal-dark: #a81f15;
+  --lake: #3d7ea6;
+  --alp: #4f7a4a;
+  --board: #1f2a2e;
+  --board-2: #2b383d;
+  --amber: #ffc94a;
+  --p1: #ec407a;
+  --p2: #26c6da;
+  --radius: 10px;
+  --shadow: 0 1px 0 rgba(29, 27, 24, .06), 0 8px 24px -12px rgba(29, 27, 24, .35);
+  --font-display: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  background-color: var(--paper);
+  /* faint contour lines, like a hiking map */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480' viewBox='0 0 480 480'%3E%3Cg fill='none' stroke='%23c9b994' stroke-opacity='.28' stroke-width='1'%3E%3Cpath d='M-20 120c60-40 120-50 180-20s110 60 170 30 100-70 170-50'/%3E%3Cpath d='M-20 150c60-35 120-42 180-14s110 54 170 26 100-62 170-44'/%3E%3Cpath d='M-20 180c60-30 120-34 180-8s110 48 170 22 100-54 170-38'/%3E%3Cpath d='M-20 330c80 30 140 40 200 10s120-70 180-50 80 40 140 30'/%3E%3Cpath d='M-20 360c80 26 140 34 200 6s120-62 180-44 80 36 140 26'/%3E%3Cpath d='M60 470c30-50 80-70 130-60s90 40 140 20'/%3E%3C/g%3E%3C/svg%3E");
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+a { color: var(--signal-dark); text-underline-offset: 3px; }
+a:hover { color: var(--signal); }
+
+code, kbd, .mono { font-family: var(--font-mono); }
+
+::selection { background: var(--amber); color: var(--ink); }
+
+/* Buttons: chunky, poster-like, with an offset shadow that collapses on press */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: .01em;
+  padding: .6em 1.1em;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform .08s ease, box-shadow .08s ease, background-color .15s ease;
+}
+.btn:hover { background: #fff; color: var(--ink); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0 var(--ink); }
+.btn-primary { background: var(--signal); color: #fff; }
+.btn-primary:hover { background: var(--signal-dark); color: #fff; }
+.btn-dark { background: var(--ink); color: var(--paper); box-shadow: 3px 3px 0 var(--signal); }
+.btn-dark:hover { background: #000; color: #fff; }
+.btn-small { font-size: 13px; padding: .4em .85em; box-shadow: 2px 2px 0 var(--ink); }
+
+input[type=text], input[type=number], input[type=search], input:not([type]), select, textarea {
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: .5em .7em;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(218, 41, 28, .25); border-color: var(--signal); }
+input[type=range] { accent-color: var(--signal); }
+input[type=radio], input[type=checkbox] { accent-color: var(--signal); }
+
+.panel {
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+/* Slate departure board for lists of facts (tickets, log, stats) */
+.board {
+  background: var(--board);
+  color: #e9e4d8;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), var(--shadow);
+}
+.board .hl, .board strong { color: var(--amber); font-weight: 600; }
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: .15em .6em;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

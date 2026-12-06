@@ -1,26 +1,32 @@
 <template>
-  <div :class="{game: true, otherturn: isOtherTurn, ownturn: !isOtherTurn}">
+  <div v-if="!inGame" class="lobby-layout">
+    <div id="game-setup">
+      <GameSetup :sendSetupGame="sendSetupGame" :state="setupState" :chosenGameName="setupGameName" :canPlayBot="canPlayBot" />
+    </div>
+    <aside class="lounge">
+      <p class="eyebrow">Station lounge</p>
+      <div id="chat"><Chat :displayedMessages="displayedMessages" :sendChatMessage="sendChatMessage" :isInGame="inGame" /></div>
+    </aside>
+  </div>
+  <div v-else :class="{game: true, otherturn: isOtherTurn, ownturn: !isOtherTurn}">
     <div class="top">
       <div class="top-left">
         <div id="stats">
-          <StateInfo :player1="player1" :player2="player2" :ownId="ownId" />
+          <StateInfo :player1="player1" :player2="player2" :ownId="ownId" :currentPlayerId="currentPlayerId" :isGameOver="isGameOver" />
         </div>
         <div id="chat"><Chat :displayedMessages="displayedMessages" :sendChatMessage="sendChatMessage" :isInGame="inGame" /></div>
       </div>
-      <div v-if="inGame" id="board">
+      <div id="board">
         <Board :displayedTickets="displayedTickets" :onTicketsSelected="onTicketsChosen" :dataMap="dataMap"
         :isDisabled="isDisabled" :cards="ownCardsColor" :seizeRoute="seizeRoute" :isDrawing="isFirstCardDrawn"
         :takenRoutesP1="routesP1" :takenRoutesP2="routesP2" :tunnelAdditonalCards="additionalCardsOptions" :seizeTunnel="seizeTunnel"
         :wagons="ownWagons" :tickets="ownTickets" />
       </div>
-      <div v-else id="game-setup">
-        <GameSetup :sendSetupGame="sendSetupGame" :state="setupState" :chosenGameName="setupGameName" />
-      </div>
-      <div v-if="inGame" id="deck"><Deck :cards="faceUpCardsColor" :deckTicketsSize="ticketsCount"
+      <div id="deck"><Deck :cards="faceUpCardsColor" :deckTicketsSize="ticketsCount"
         :deckCardsSize="deckSize" :deckDiscardSize="discardSize" :isDisabled="isDisabled"
         :drawFirst="drawFirstCard" :drawSecond="drawSecondCard" :drawTickets="drawTickets" /></div>
     </div>
-    <div v-if="inGame" class="bottom">
+    <div class="bottom">
       <div id="player-state"><PlayerState :tickets="ownDisplayedTickets" :cards="ownCardsColor" /></div>
     </div>
   </div>
@@ -174,44 +180,40 @@ export default {
   props: ['sendRequest', 'inGame', 'messages', 'ownId', 'player1Name', 'player2Name', 'player1Picture', 'player2Picture', 'ticketsCount', 'currentPlayerId', 'lastPlayerId', 'faceUpCards',
     'deckSize', 'discardSize', 'ticketsCountP1', 'cardsCountP1', 'routesP1', 'ticketsCountP2', 'cardsCountP2', 'routesP2', 'ownTickets', 'ownCards',
     'ownRoutes', 'setupState', 'setupGameName', 'possibleTickets', 'onTicketsChosen', 'additionalCardsOptions', 'onCardsForTunnelChosen', 'updatedStateCount',
-    'isGameOver', 'generatedMap']
+    'isGameOver', 'generatedMap', 'canPlayBot']
 }
 </script>
 
 <style scoped>
 
+.lobby-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  padding: 0 28px;
+  align-items: start;
+}
+.lounge {
+  position: sticky;
+  top: 12px;
+  padding-top: 32px;
+}
+.lounge .eyebrow { margin: 0 0 8px; }
+.lounge #chat { height: min(560px, 70vh); }
+
 .game {
   display: flex;
   flex-direction: column;
   width: 100%;
-}
-
-.ownturn {
-  border: 4px solid #DA291C;
-  animation: blink 1s ease-in-out;
-  animation-iteration-count: 3;
-}
-
-@keyframes rotation {
-  50% {
-    transform: rotate(180deg) scale(0.25);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes blink { 50% { border-color:#fff; }  }
-
-.otherturn {
-  border: 2px dotted black;
-  opacity: 0.9;
-  background-color: #f7f7f7;
+  box-sizing: border-box;
+  padding: 0 14px 10px;
+  gap: 10px;
 }
 
 .top {
   flex: 1 0 300px;
   display: flex;
+  gap: 12px;
 }
 
 .top-left {
@@ -219,6 +221,7 @@ export default {
   max-width: 24%;
   display: flex;
   flex-direction: column;
+  gap: 10px;
 }
 
 .bottom {
@@ -234,16 +237,18 @@ export default {
 #chat {
   flex-grow: 1;
   height: min(580px, calc(42vw - 150px));
-  background-color: aquamarine;
 }
 
 #board {
-  /* flex: 0 0 600px; */
-  background-color: violet;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: box-shadow .3s ease;
+  align-self: flex-start;
 }
-
-#game-setup {
-  flex-grow: 1;
+.ownturn #board {
+  box-shadow: 4px 4px 0 var(--signal), 0 0 0 4px rgba(218, 41, 28, .18);
 }
 
 #deck {
@@ -254,25 +259,32 @@ export default {
   width: 100%;
 }
 
+@media (max-width: 1200px) {
+  .lobby-layout { grid-template-columns: 1fr; padding: 0 8px; }
+  .lounge { display: none; }
+  .game { padding: 0 4px 4px; gap: 4px; }
+  .top { gap: 4px; }
+}
+
 @media screen and (orientation:portrait) {
   .top-left {
     max-width: 70%;
   }
-  #board, #game-setup {
+  #board {
     opacity: 0.3;
   }
 
-  .top-left::after {
+  .game .top-left::after {
     position: absolute;
     top: 15%;
     font-weight: bold;
-    font-style: italic;
-    border: 2px solid black;
-    border-radius: 4px;
-    padding: 5px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 8px;
+    background: var(--card);
     text-align: center;
-    color: #DA291C;
-    content: "Please Turn your phone when in 'Game' Mode!";
+    color: var(--signal);
+    content: "Turn your phone sideways to play";
   }
 }
 
