@@ -1,7 +1,7 @@
 <template>
   <div v-if="!inGame" class="lobby-layout">
     <div id="game-setup">
-      <GameSetup :sendSetupGame="sendSetupGame" :state="setupState" :chosenGameName="setupGameName" :canPlayBot="canPlayBot" />
+      <GameSetup :sendSetupGame="sendSetupGame" :state="setupState" :chosenGameName="setupGameName" :canPlayBot="true" />
     </div>
     <aside class="lounge">
       <p class="eyebrow">Station lounge</p>
