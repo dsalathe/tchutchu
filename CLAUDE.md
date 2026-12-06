@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-TchuTchu is a Scala 3 implementation of the board game "Tickets to Ride" (Swiss variant). It's a full-stack web application with a Spring Boot backend, Vue.js 3 frontend, and real-time WebSocket multiplayer support.
+TchuTchu is a Scala 3 implementation of the board game "Tickets to Ride" (Swiss variant). It's a full-stack web application with a Spring Boot 4 (Java 25, Jackson 3) backend, Vue.js 3 frontend, and real-time WebSocket multiplayer support.
 
 ## Build & Run Commands
 
@@ -18,11 +18,8 @@ make all
 # Maven build with keystore generation
 make dist
 
-# Run tests (preferred method)
-sbt test
-
-# Build fat JAR
-sbt assembly
+# Build (frontend + backend), run all tests (JUnit + ScalaTest) and package the fat JAR
+make verify   # needs JDK 25: export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
 
 # Run the application
 java -jar target/tchutchu.jar
@@ -62,7 +59,7 @@ Vue 3 Client ↔ WebSocket (STOMP/SockJS) ↔ TchuTchuController ↔ Game Engine
 ## Testing
 
 ```bash
-sbt test  # Preferred - runs ScalaTest suite
+make verify  # Maven: surefire runs JUnit/Spring tests, scalatest-maven-plugin runs ScalaTest suites
 ```
 
 Tests cover: game entities (Card, Route, Ticket, Station), state transitions, serialization (Serdes), and controllers. Located in `src/test/scala/`.

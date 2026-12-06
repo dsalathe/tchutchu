@@ -11,7 +11,7 @@ Otherwise clone the repo and:
 + `make all` to build everything.
 + `java -jar target/tchutchu.jar` to run the server.
 + Go to [localhost:8080](http://localhost:8080)
-+ `sbt test` to launch tests
++ `make verify` to build and run all tests (JDK 25)
 
 The project is also publicly available on a self-hosted Raspberry pi [here](https://tchutchu.mooo.com).
 

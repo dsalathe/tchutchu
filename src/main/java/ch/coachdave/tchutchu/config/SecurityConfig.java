@@ -37,7 +37,7 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(authz -> authz
                 // Public endpoints - everything is accessible without auth
-                .antMatchers("/**").permitAll()
+                .anyRequest().permitAll()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.decoder(jwtDecoder()))
@@ -48,15 +48,18 @@ public class SecurityConfig {
 
     @Bean
     public JwtDecoder jwtDecoder() {
-        NimbusJwtDecoder jwtDecoder = JwtDecoders.fromIssuerLocation(issuerUri);
+        // Resolve the issuer lazily, on the first authenticated request, so the app
+        // (and its tests) can start without reaching Keycloak.
+        return new SupplierJwtDecoder(() -> {
+            NimbusJwtDecoder jwtDecoder = JwtDecoders.fromIssuerLocation(issuerUri);
 
-        OAuth2TokenValidator<Jwt> audienceValidator = new AudienceValidator(clientId);
-        OAuth2TokenValidator<Jwt> withIssuer = JwtValidators.createDefaultWithIssuer(issuerUri);
-        OAuth2TokenValidator<Jwt> withAudience = new DelegatingOAuth2TokenValidator<>(withIssuer, audienceValidator);
+            OAuth2TokenValidator<Jwt> audienceValidator = new AudienceValidator(clientId);
+            OAuth2TokenValidator<Jwt> withIssuer = JwtValidators.createDefaultWithIssuer(issuerUri);
+            OAuth2TokenValidator<Jwt> withAudience = new DelegatingOAuth2TokenValidator<>(withIssuer, audienceValidator);
 
-        jwtDecoder.setJwtValidator(withAudience);
-
-        return jwtDecoder;
+            jwtDecoder.setJwtValidator(withAudience);
+            return jwtDecoder;
+        });
     }
 
     @Bean

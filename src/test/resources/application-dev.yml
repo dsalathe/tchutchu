@@ -1,0 +1,7 @@
+# Test profile: the JWT decoder is lazy, so this issuer is never contacted unless a test sends a bearer token.
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:0/realms/test

@@ -10,7 +10,7 @@ import ch.coachdave.tchutchu.net.Serdes
 import org.mockito.{ArgumentCaptor, ArgumentMatchers}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{times, verify, when}
-import org.scalatestplus.mockito.MockitoSugar.mock
+import org.mockito.Mockito.mock
 
 class GameTest extends UnitSpec:
 
@@ -19,7 +19,7 @@ class GameTest extends UnitSpec:
   scala.util.Random.setSeed(SEED) // Ensure seed is set
 
   private def getStubPlayer() =
-    val stubPlayer: Player = mock[Player]
+    val stubPlayer: Player = mock(classOf[Player])
     when(stubPlayer.getInfo).thenReturn(playerInfo)
     stubPlayer
 
@@ -28,7 +28,7 @@ class GameTest extends UnitSpec:
     Game.initGame(player1, PlayerId.PLAYER_1, tickets)
 
   private def getGameFullGameState(player1: Player, player2: Player) =
-    val stubPlayer2: Player = mock[Player]
+    val stubPlayer2: Player = mock(classOf[Player])
     when(stubPlayer2.getInfo).thenReturn(playerInfo)
     Game.joiningGame(getInitialGameState(player1), player2, PlayerId.PLAYER_2)
 

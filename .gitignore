@@ -6,3 +6,6 @@ src/main/resources/build-info.json
 src/main/resources/keystore.pfx
 src/main/resources/server.crt
 .metals
+src/frontend/node/
+src/frontend/dist/
+src/frontend/node_modules/
