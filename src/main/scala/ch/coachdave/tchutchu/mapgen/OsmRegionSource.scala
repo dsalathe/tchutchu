@@ -162,6 +162,11 @@ object OsmRegionSource:
 
   private val labels = """SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul,de,fr,it,es". }"""
 
+  /** Metropolitan areas, agglomerations, urban areas, cantons and other regions, which are not towns. */
+  private val ExcludedAreaClasses =
+    List("Q1907114", "Q159313", "Q702492", "Q23058", "Q10864048", "Q13220204", "Q1620908", "Q82794", "Q2983893")
+      .map("wd:" + _).mkString(" ")
+
   /** Settlements (or municipalities) with at least 3000 inhabitants inside the box. */
   def wikidataPlacesQuery(s: Double, w: Double, n: Double, e: Double): String =
     s"""SELECT ?item ?itemLabel ?loc ?pop WHERE {
@@ -169,6 +174,7 @@ object OsmRegionSource:
        |${box(s, w, n, e)}
        |?item wdt:P1082 ?pop . FILTER(?pop >= 3000)
        |{ ?item wdt:P31/wdt:P279* wd:Q486972 } UNION { ?item wdt:P31/wdt:P279* wd:Q15284 }
+       |FILTER NOT EXISTS { ?item wdt:P31 ?area . VALUES ?area { $ExcludedAreaClasses } }
        |$labels
        |}""".stripMargin
 

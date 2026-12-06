@@ -33,4 +33,5 @@ class WikidataParseTest extends AnyFunSuite:
   test("queries put the box corners in lon lat order") {
     val q = OsmRegionSource.wikidataPlacesQuery(45.8, 5.9, 47.8, 10.5)
     assert(q.contains("Point(5.9 45.8)") && q.contains("Point(10.5 47.8)"))
+    assert(q.contains("wd:Q1907114"), "metropolitan areas must be excluded")
   }
