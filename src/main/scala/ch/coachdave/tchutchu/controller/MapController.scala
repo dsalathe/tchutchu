@@ -10,6 +10,8 @@ import java.util.concurrent.TimeUnit
 @RequestMapping(path = Array("/api/maps"))
 class MapController(service: MapService):
 
+  private val log = org.slf4j.LoggerFactory.getLogger(classOf[MapController])
+
   @GetMapping(path = Array("/gallery"))
   def gallery(): ResponseEntity[List[GalleryEntry]] =
     ResponseEntity.ok().cacheControl(CacheControl.maxAge(1, TimeUnit.MINUTES)).body(service.gallery)
@@ -30,6 +32,11 @@ class MapController(service: MapService):
   @ExceptionHandler(Array(classOf[IllegalArgumentException], classOf[RegionNotFoundException], classOf[MapGenerator.GenerationException]))
   def badRequest(e: RuntimeException): ResponseEntity[Map[String, String]] =
     ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(Map("error" -> e.getMessage))
+
+  @ExceptionHandler(Array(classOf[RuntimeException]))
+  def unexpected(e: RuntimeException): ResponseEntity[Map[String, String]] =
+    log.error("Map generation failed", e)
+    ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map("error" -> s"Map generation failed (${e.getClass.getSimpleName}: ${e.getMessage})"))
 
   @ExceptionHandler(Array(classOf[RegionSourceUnavailableException]))
   def unavailable(e: RuntimeException): ResponseEntity[Map[String, String]] =

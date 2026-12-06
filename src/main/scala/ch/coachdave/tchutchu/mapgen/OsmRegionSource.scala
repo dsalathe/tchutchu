@@ -24,7 +24,7 @@ class RegionSourceUnavailableException(msg: String, cause: Throwable = null) ext
 /**
  * Reads a region from OpenStreetMap: Nominatim resolves the name to a boundary
  * relation (with a simplified polygon), and one Overpass query fetches towns,
- * peaks above 1000 m and named lakes inside it. Calls are serialized to stay
+ * peaks above 1500 m and lakes with a Wikidata entry (keeps the answer small) inside it. Calls are serialized to stay
  * polite with the public instances; callers are expected to cache results.
  */
 @Component
@@ -61,7 +61,9 @@ class OsmRegionSource(
       if res.statusCode() != 200 then
         log.warn("OSM request {} failed with {}", req.uri().getHost, res.statusCode())
         throw RegionSourceUnavailableException(s"OpenStreetMap service answered ${res.statusCode()}, try again later")
-      json.readTree(res.body())
+      try json.readTree(res.body())
+      catch case e: tools.jackson.core.JacksonException =>
+        throw RegionSourceUnavailableException(s"${req.uri().getHost} returned an unreadable answer, try again later", e)
     catch
       case e: RegionSourceUnavailableException => throw e
       case e: java.io.IOException =>
@@ -98,10 +100,10 @@ class OsmRegionSource(
          |area(id:$area)->.a;
          |node["place"~"^(city|town)$$"]["name"](area.a);
          |out body qt;
-         |node["natural"="peak"]["ele"~"^[1-9][0-9]{3}"](area.a);
+         |node["natural"="peak"]["ele"~"^(1[5-9][0-9]{2}|[2-9][0-9]{3})"](area.a);
          |out body qt;
-         |(way["natural"="water"]["water"="lake"]["name"](area.a);
-         | relation["natural"="water"]["water"="lake"]["name"](area.a););
+         |(way["natural"="water"]["water"="lake"]["wikidata"](area.a);
+         | relation["natural"="water"]["water"="lake"]["wikidata"](area.a););
          |out geom qt;
          |""".stripMargin
     val body = "data=" + URLEncoder.encode(query, UTF_8)
