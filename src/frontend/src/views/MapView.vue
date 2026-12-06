@@ -14,6 +14,7 @@
         </div>
         <aside>
           <div class="actions">
+            <button class="play" @click="play">Play on this map</button>
             <button @click="reroll">New seed</button>
             <button @click="copyLink">{{ copied ? 'Link copied' : 'Copy share link' }}</button>
             <button @click="downloadSvg">Download SVG</button>
@@ -83,6 +84,9 @@ export default {
         this.loading = false
       }
     },
+    play () {
+      this.$router.push({ path: '/', query: { region: this.map.region, cities: this.map.cities, seed: this.map.seed } })
+    },
     reroll () {
       this.$router.push({ name: 'map', query: { ...this.$route.query, seed: randomSeed() } })
     },
@@ -113,6 +117,7 @@ h1 { color: #AA291C; margin: 8px 0 12px; }
 aside { flex: 1 1 260px; max-width: 360px; font-size: 14px; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; }
 button { cursor: pointer; border: 1px solid #aaa; background: white; border-radius: 4px; padding: 6px 10px; }
+button.play { background: #AA291C; color: white; border-color: #AA291C; }
 .stats { padding-left: 18px; margin: 4px 0; }
 .bars { display: flex; flex-direction: column; gap: 3px; }
 .bar-row { display: grid; grid-template-columns: 14px 1fr 28px; gap: 6px; align-items: center; }

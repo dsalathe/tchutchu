@@ -73,7 +73,7 @@ object MapGenerator:
     val unit = findUnit(selected.map(_.dist), TargetTotalLength, doubleCount)
     val mstSet = mst.map(e => (e.a, e.b)).toSet
     val withLength = selected
-      .map(e => (e, math.max(1, math.round(e.dist / unit).toInt)))
+      .map(e => (e, carsFor(e.dist, unit)))
       .filter((e, len) => len <= 6 || mstSet((e.a, e.b)))
       .map((e, len) => (e, math.min(6, len)))
 
@@ -205,10 +205,16 @@ object MapGenerator:
         adj(e.b) += e.a
     chosen.toList
 
+  /**
+   * Cars for a distance. A convex curve stretches the range, giving more 1-car hops and some long 5-6 car lines:
+   * players start with 4 mixed cards, so short routes let them claim something early.
+   */
+  private def carsFor(dist: Double, unit: Double): Int = math.max(1, math.round(math.pow(dist / unit, 2.0)).toInt)
+
   /** Scale (map units per car) whose rounded lengths, plus the second track of doubles, sum to about `target`. */
   private def findUnit(dists: List[Double], target: Int, doubleCount: Int): Double =
     def total(u: Double): Int =
-      val lens = dists.map(d => math.min(6, math.max(1, math.round(d / u).toInt)))
+      val lens = dists.map(d => math.min(6, carsFor(d, u)))
       lens.sum + (lens.sum.toDouble / lens.size * doubleCount).toInt
     var lo = dists.min / 6
     var hi = dists.max * 2

@@ -35,6 +35,7 @@ import GameSetup from '@/components/GameSetup.vue'
 import Deck from '@/components/DeckHandler.vue'
 import PlayerState from '@/components/PlayerState.vue'
 import chMap from '@/chMap.json'
+import { toDataMap } from '@/maps/gameMap'
 
 export default {
   name: 'GameView',
@@ -51,11 +52,13 @@ export default {
       metaAction: '',
       playAction: 'NOTHING',
       dataMsg: '',
-      dataMap: chMap,
       isFirstCardDrawn: false
     }
   },
   computed: {
+    dataMap () {
+      return this.generatedMap ? toDataMap(this.generatedMap) : chMap
+    },
     displayedMessages () {
       return this.messages.filter(m => m.messageId === 'CHAT' || m.messageId === 'RECEIVE_INFO')
         .map(m => m.messageId === 'CHAT' ? this.buildChatMessage(m) : this.buildInfoMessage(m))
@@ -171,7 +174,7 @@ export default {
   props: ['sendRequest', 'inGame', 'messages', 'ownId', 'player1Name', 'player2Name', 'player1Picture', 'player2Picture', 'ticketsCount', 'currentPlayerId', 'lastPlayerId', 'faceUpCards',
     'deckSize', 'discardSize', 'ticketsCountP1', 'cardsCountP1', 'routesP1', 'ticketsCountP2', 'cardsCountP2', 'routesP2', 'ownTickets', 'ownCards',
     'ownRoutes', 'setupState', 'setupGameName', 'possibleTickets', 'onTicketsChosen', 'additionalCardsOptions', 'onCardsForTunnelChosen', 'updatedStateCount',
-    'isGameOver']
+    'isGameOver', 'generatedMap']
 }
 </script>
 

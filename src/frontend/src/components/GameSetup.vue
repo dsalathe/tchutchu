@@ -16,6 +16,16 @@
          <span>Game Name</span>
         </label>
     </div>
+    <div v-if="chosenMode === 'INIT_GAME'" class="form-group board-choice">
+        <label><input type="radio" value="classic" v-model="board"/> Switzerland (classic board)</label>
+        <label><input type="radio" value="generated" v-model="board"/> Generated map</label>
+        <div v-if="board === 'generated'" class="generated-fields">
+          <input v-model.trim="mapRegion" class="form-control" placeholder="Region, e.g. Bretagne" maxlength="100" required/>
+          <input v-model.number="mapCities" class="form-control small" type="number" min="24" max="50" title="Cities"/>
+          <input v-model.number="mapSeed" class="form-control small" type="number" min="0" title="Seed"/>
+          <router-link :to="{ name: 'maps' }" class="browse">Browse maps</router-link>
+        </div>
+    </div>
     <input id="send" class="submit-button" type="submit" :value="actionName"/>
     </form>
     <div v-if="isWaiting" class="info">
@@ -70,6 +80,7 @@
 
 <script>
 import { mapGetters } from 'vuex'
+import { encodeMapSpec } from '@/maps/gameMap'
 
 export default {
   props: ['sendSetupGame', 'state', 'chosenGameName'],
@@ -79,7 +90,11 @@ export default {
       name: '',
       gameName: '',
       actionName: '',
-      dataSent: false
+      dataSent: false,
+      board: 'classic',
+      mapRegion: '',
+      mapCities: 36,
+      mapSeed: 1
     }
   },
   computed: {
@@ -119,6 +134,15 @@ export default {
     if (this.isAuthenticated && this.userName) {
       this.name = this.userName
     }
+    // "Play this map" from the map generator lands here with the map in the query
+    const { region, cities, seed } = this.$route.query
+    if (region) {
+      this.board = 'generated'
+      this.mapRegion = region
+      this.mapCities = Number(cities) || 36
+      this.mapSeed = Number(seed) || 1
+      this.createCustom()
+    }
   },
   methods: {
     createCustom () {
@@ -137,7 +161,11 @@ export default {
       if (!this.chosenMode !== '' && this.name !== '' && (this.chosenMode === 'JOIN_ANY_GAME' || this.gameName !== '')) {
         // Send player data as "name|pictureUrl" if picture is available
         const playerData = this.userPicture ? `${this.name}|${this.userPicture}` : this.name
-        this.sendSetupGame(this.chosenMode, (btoa(unescape(encodeURIComponent(playerData))) + ' ' + this.gameName).trim())
+        let data = (btoa(unescape(encodeURIComponent(playerData))) + ' ' + this.gameName).trim()
+        if (this.chosenMode === 'INIT_GAME' && this.board === 'generated' && this.mapRegion !== '') {
+          data += ' ' + encodeMapSpec({ region: this.mapRegion, cities: this.mapCities, seed: this.mapSeed })
+        }
+        this.sendSetupGame(this.chosenMode, data)
         this.dataSent = true
       }
     }
@@ -146,6 +174,11 @@ export default {
 </script>
 
 <style scoped>
+.board-choice { display: flex; flex-direction: column; gap: 4px; text-align: left; font-size: 14px; }
+.board-choice label { display: flex; gap: 6px; align-items: center; }
+.generated-fields { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.generated-fields .small { width: 70px; }
+.browse { font-size: 13px; }
 .game-setup {
   display: flex;
   flex-direction: column;

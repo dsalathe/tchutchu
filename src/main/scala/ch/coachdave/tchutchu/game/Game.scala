@@ -5,7 +5,8 @@ import ch.coachdave.tchutchu.gui.Info
 import ch.coachdave.tchutchu.game.UserAction._
 import Player.TurnKind.*
 import Route.Level.*
-import ch.coachdave.tchutchu.net.Serdes._
+import ch.coachdave.tchutchu.net.{MapSerdes, Serdes}
+import ch.coachdave.tchutchu.net.Serdes.{bagOfCard, integer}
 
 import scala.jdk.CollectionConverters.*
 import scala.annotation.tailrec
@@ -39,7 +40,8 @@ object Game:
     broadcastNewStates(players, initialTicketsDistributedState)
     initialTicketsDistributedState
   
-  def updateGame(gs : GameState, currentPlayerId: PlayerId, action: UserAction, data: String): GameState =
+  def updateGame(gs : GameState, currentPlayerId: PlayerId, action: UserAction, data: String, serdes: MapSerdes = Serdes.classic): GameState =
+    import serdes.{bagOfTicket, route}
     require(action == gs.getNextExpectedAction, s"received action was $action but ${gs.getNextExpectedAction} was expected")
     require(currentPlayerId == gs.currentPlayerId || action == INITIAL_TICKETS_CHOSEN, s"with $action, received action from $currentPlayerId but expected ${gs.currentPlayerId}")
     require(!gs.isOver)

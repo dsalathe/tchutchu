@@ -9,16 +9,13 @@ TchuTchu is an original multiplayer railway route-building board game written in
 ## Build & Run Commands
 
 ```bash
-# Verify before pushing (same check PR CI runs)
-make verify
-
 # Full build (Maven + Docker image + Helm chart)
 make all
 
 # Maven build with keystore generation
 make dist
 
-# Build (frontend + backend), run all tests (JUnit + ScalaTest) and package the fat JAR
+# Verify before pushing (same check PR CI runs): frontend + backend build, all tests (JUnit + ScalaTest), fat JAR
 make verify   # needs JDK 25: export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
 
 # Run the application
@@ -42,8 +39,9 @@ Vue 3 Client ↔ WebSocket (STOMP/SockJS) ↔ TchuTchuController ↔ Game Engine
 
 **Key Backend Packages** (`src/main/scala/ch/coachdave/tchutchu/`):
 - `controller/` - Spring controllers; `TchuTchuController.scala` is the main WebSocket message handler
-- `game/` - Core game logic (22 files): `Game.scala` orchestrates turns, `GameState.scala` manages state machine, `ChMap.scala` defines the Swiss map
-- `net/` - Serialization layer using custom binary protocol with Base64 encoding and delimiters (`;`, `:`, `,`)
+- `game/` - Core game logic: `Game.scala` orchestrates turns, `GameState.scala` manages state machine, `ChMap.scala` defines the Swiss map, `GameMap.scala` wraps the board of a game (Swiss or generated)
+- `mapgen/` - OpenStreetMap map generator (`MapGenerator` balances the graph; `OsmRegionSource` fetches Nominatim/Overpass; `MapService` caches + gallery). Curated gallery maps: `src/main/resources/maps/`
+- `net/` - Serialization layer using custom binary protocol with Base64 encoding and delimiters (`;`, `:`, `,`). Routes/tickets are sent as indices into the game's map (`MapSerdes`); a generated board is sent once as JSON in a `MAP` message
 - `model/` - WebSocket message types
 
 **Frontend** (`src/frontend/src/`):
