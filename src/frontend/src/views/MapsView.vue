@@ -33,7 +33,7 @@
         <div v-else class="placeholder">…</div>
         <div class="caption">
           <strong>{{ e.title }}</strong>
-          <span>{{ e.cities }} cities · {{ e.routes }} routes · seed {{ e.seed }}</span>
+          <span>{{ thumbnails[e.id] ? thumbnails[e.id].stations.length : e.cities }} towns · {{ e.routes }} routes · seed {{ e.seed }}</span>
           <span v-if="e.curated" class="badge chip">curated</span>
         </div>
       </router-link>
