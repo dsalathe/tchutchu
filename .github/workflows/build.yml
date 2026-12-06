@@ -37,14 +37,10 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
 
-      - name: Generate build info
-        run: ./generate-build-info.sh
-
-      - name: Generate keystore
-        run: ./generate-keystore.sh
-
-      - name: Build with Maven
-        run: mvn --batch-mode --update-snapshots verify
+      # Same single check as local `make verify`: build info, keystore,
+      # frontend build, Scala compile and tests.
+      - name: Verify
+        run: make verify
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
