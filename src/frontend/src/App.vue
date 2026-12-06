@@ -67,7 +67,10 @@
     :isGameOver="isGameOver"
     :generatedMap="generatedMap"
     :winnerId="winnerId"
-    :summary="summary" />
+    :summary="summary"
+    :hint="hint"
+    :askHint="askHint"
+    @dismiss-hint="hint = null" />
   <footer class="site-footer">
     <span>TchuTchu is a non-profit, open-source railway board game, first built as a learning project on the EPFL CS-108 <em>tCHu</em> course material.</span>
     <span>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://www.wikidata.org">Wikidata</a> · <a href="https://github.com/dsalathe/tchutchu">Source on GitHub</a></span>
@@ -150,7 +153,9 @@ export default {
       isGameOver: this.retrieve('isGameOver', false),
       winnerId: this.retrieve('winnerId', null),
       // final scoreboard of both players, sent by the server just before the result
-      summary: null
+      summary: null,
+      // advice asked from the server for the current position; cleared by the next state
+      hint: null
     }
   },
   methods: {
@@ -186,6 +191,10 @@ export default {
             try { this.summary = JSON.parse(msg.data) } catch (e) { this.summary = null }
             return
           }
+          if (msg.messageId === 'HINT') {
+            try { this.hint = JSON.parse(msg.data) } catch (e) { this.hint = null }
+            return
+          }
           if (msg.messageId === 'MAP') {
             this.generatedMap = this.persist('generatedMap', msg.data ? JSON.parse(msg.data) : null)
             return
@@ -207,6 +216,7 @@ export default {
             this.player1Picture = this.persist('player1Picture', player1Picture)
             this.player2Picture = this.persist('player2Picture', player2Picture)
           } else if (msg.messageId === 'UPDATE_STATE') {
+            this.hint = null
             this.updatedState = this.persist('updatedState', this.updatedState + 1)
             const [publicGS, ownState] = msg.data.split(' ')
             const [ticketsCountStr, publicCardState, currentPlayerIdStr, publicPS1, publicPS2, lastPlayerStr] = publicGS.split(':')
@@ -280,6 +290,9 @@ export default {
       const userId = this.userId
       this.stompClient.send('/app/tchu',
         JSON.stringify({ metaAction, playAction, data, userId }), {})
+    },
+    askHint () {
+      this.sendRequest('HINT', 'NOTHING', '')
     },
     unsubscribeGeneral () {
       this.stompClient.unsubscribe('topic')

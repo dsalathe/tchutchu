@@ -1,8 +1,11 @@
 <template>
 <div class="player-state">
   <div class="tickets-container board">
-    <div class="tickets-head"><span>Your tickets · {{ doneCount }}/{{ tickets.length }} done</span><span>pts</span></div>
-    <div v-for="t in parsedTickets" :key="t.id" class="ticket" :class="{ done: t.done }" :title="t.done ? 'Connected!' : 'Not connected yet'">
+    <div class="tickets-head"><span>Your tickets · {{ doneCount }}/{{ tickets.length }} done</span>
+      <button v-if="canHint" type="button" class="hint-btn" @click="$emit('hint')" title="What would the computer do in your seat?">💡 Hint</button>
+      <span>pts</span></div>
+    <div v-for="t in parsedTickets" :key="t.id" class="ticket" :class="{ done: t.done, focused: focused === t.id }" :title="t.done ? 'Connected!' : 'Not connected yet'"
+         @mouseenter="$emit('focus-ticket', t.id)" @mouseleave="$emit('focus-ticket', null)" @click="$emit('focus-ticket', focused === t.id ? null : t.id)">
       <span v-if="t.from" class="route-name"><span class="check">{{ t.done ? '✓' : '·' }}</span>{{ t.from }} <span class="arrow">→</span> {{ t.to }}</span>
       <span v-else class="route-name"><span class="check">{{ t.done ? '✓' : '·' }}</span>{{ t.display }}</span>
       <span v-if="t.points" class="pts">{{ t.points }}</span>
@@ -23,7 +26,8 @@
 import Card from '@/components/GameCard.vue'
 
 export default {
-  props: ['tickets', 'cards'],
+  props: ['tickets', 'cards', 'focused', 'canHint'],
+  emits: ['focus-ticket', 'hint'],
   components: {
     Card
   },
@@ -77,6 +81,12 @@ export default {
   padding: 3px 0;
   border-bottom: 1px dashed rgba(255, 255, 255, .08);
 }
+.tickets-head { align-items: center; gap: 8px; }
+.tickets-head span:first-child { flex: 1; }
+.hint-btn { font: inherit; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--board); background: var(--amber); border: 0; border-radius: 999px; padding: 2px 9px; cursor: pointer; }
+.hint-btn:hover { background: #ffd874; }
+.ticket { cursor: pointer; }
+.ticket.focused { background: rgba(255, 201, 74, .14); }
 .route-name { color: #f4efe3; }
 .check { display: inline-block; width: 1.4em; color: #6f7c7c; }
 .ticket.done .check { color: #7ee08a; font-weight: 600; }

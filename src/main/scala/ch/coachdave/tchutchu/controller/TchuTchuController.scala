@@ -1,6 +1,6 @@
 package ch.coachdave.tchutchu.controller
 
-import ch.coachdave.tchutchu.ai.{BotLevel, BotPlayer}
+import ch.coachdave.tchutchu.ai.{BotLevel, BotPlayer, Hints}
 import ch.coachdave.tchutchu.SortedBag
 import ch.coachdave.tchutchu.game.{Game, GameMap, GameState, Player, PlayerId, Ticket, UserAction}
 import ch.coachdave.tchutchu.mapgen.{GenParams, MapService}
@@ -150,6 +150,16 @@ class TchuTchuController(mapService: MapService) {
             val pseudoName = string.serialize(s"User-${userId.substring(userId.length - 3)}")
             messagingTemplate.convertAndSend("/topic/tchu-events",
               ClientNotification(MessageId.CHAT.toString,  s"$pseudoName ${message.data}"))
+
+      case HINT =>
+        for
+          gameId <- Option(userIdToGameId.asMap.get(userId))
+          playerId <- Option(userIdToPlayerId.asMap.get(userId))
+        do
+          val hint = withGameLock(gameId) {
+            Option(gameIdToGameState.asMap.get(gameId)).filter(_.playerState(playerId).isDefined).map(gs => Hints.forPlayer(gs, playerId, mapOf(gameId)))
+          }
+          hint.foreach(h => messagingTemplate.convertAndSendToUser(principal.getName, "/queue/tchu-events", ClientNotification(MessageId.HINT.toString, h.toJson)))
 
       case SAVE =>
         ???

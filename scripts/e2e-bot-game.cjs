@@ -69,6 +69,7 @@ async function main () {
   const started = Date.now()
   let turns = 0
   let shotMid = false
+  const hints = []
   const over = () => page.locator('.game-over').count().then(n => n > 0)
   const myTurn = async () => (await page.locator('.game.ownturn').count()) > 0 &&
     (await page.locator('.cards-pile').isEnabled().catch(() => false))
@@ -83,7 +84,17 @@ async function main () {
     }
     if (!(await myTurn())) { await page.waitForTimeout(60); continue }
     turns++
-    if (!shotMid && turns === 12) { shotMid = true; await shot('03-midgame') }
+    if (!shotMid && turns === 12) {
+      shotMid = true
+      await shot('03-midgame')
+      if (await page.locator('.hint-btn').count()) {
+        await page.click('.hint-btn')
+        await page.waitForSelector('.hint-toast', { timeout: 5000 })
+        hints.push(await page.locator('.hint-toast').innerText())
+        await page.locator('.tickets-container .ticket').first().hover().catch(() => {})
+        await shot('03b-hint')
+      }
+    }
     // Try to build: click the routes we can pay for, longest first (the UI ignores clicks on routes we cannot claim).
     let claimed = false
     if (turns % 2 === 0) {
@@ -110,7 +121,7 @@ async function main () {
   const finished = await over()
   if (finished) { await page.waitForTimeout(600); await shot('04-result') }
   const result = finished ? await page.locator('.game-over-card').innerText() : `stopped after ${turns} turns`
-  console.log(JSON.stringify({ finished, turns, seconds: Math.round((Date.now() - started) / 1000), result, errors }, null, 2))
+  console.log(JSON.stringify({ finished, turns, seconds: Math.round((Date.now() - started) / 1000), result, hints, errors }, null, 2))
   const keep = Number(arg('keep-open-ms', 0))
   if (keep) await page.waitForTimeout(keep)
   await browser.close()
