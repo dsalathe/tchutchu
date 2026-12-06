@@ -38,7 +38,7 @@
     </g>
 
     <g class="routes">
-      <g v-for="(r, i) in map.routes" :key="r.id" class="route" :class="{ clickable: interactive }"
+      <g v-for="(r, i) in map.routes" :key="r.id" class="route" :class="{ clickable: interactive, fresh: fresh === r.id }"
          @click="interactive && $emit('route-click', r)">
         <title>{{ map.stations[r.from].name }} – {{ map.stations[r.to].name }}: {{ r.length }} {{ r.color.toLowerCase() }}{{ r.tunnel ? ' (tunnel)' : '' }}</title>
         <line v-if="interactive && cars[i].length" class="hit" :x1="cars[i][0].x" :y1="cars[i][0].y"
@@ -85,7 +85,8 @@ export default {
     claimed: { type: Object, default: () => ({}) },
     highlightStations: { type: Array, default: () => [] },
     /** when set, routes not in this list are dimmed */
-    focusRoutes: { type: Array, default: null }
+    focusRoutes: { type: Array, default: null },
+    fresh: { type: String, default: null }
   },
   emits: ['route-click'],
   data () {
@@ -125,6 +126,8 @@ export default {
   stroke-linejoin: round;
 }
 .route.clickable { cursor: pointer; }
+.route.fresh rect { animation: fresh 1.1s ease-in-out 4; }
+@keyframes fresh { 50% { filter: drop-shadow(0 0 5px #ffc94a) drop-shadow(0 0 2px #ffc94a); } }
 .hit { stroke: transparent; stroke-linecap: round; pointer-events: stroke; }
 .route.clickable:hover rect { filter: brightness(1.15); }
 </style>

@@ -20,7 +20,7 @@
         <Board :displayedTickets="displayedTickets" :onTicketsSelected="onTicketsChosen" :dataMap="dataMap"
         :isDisabled="isDisabled" :cards="ownCardsColor" :seizeRoute="seizeRoute" :isDrawing="isFirstCardDrawn"
         :takenRoutesP1="routesP1" :takenRoutesP2="routesP2" :tunnelAdditonalCards="additionalCardsOptions" :seizeTunnel="seizeTunnel"
-        :wagons="ownWagons" :tickets="ownTickets" />
+        :wagons="ownWagons" :tickets="ownTickets" :freshRoute="freshRoute" />
       </div>
       <div id="deck"><Deck :cards="faceUpCardsColor" :deckTicketsSize="ticketsCount"
         :deckCardsSize="deckSize" :deckDiscardSize="discardSize" :isDisabled="isDisabled"
@@ -75,7 +75,9 @@ export default {
       playAction: 'NOTHING',
       dataMsg: '',
       isFirstCardDrawn: false,
-      dismissed: false
+      dismissed: false,
+      freshRoute: -1,
+      freshTimer: null
     }
   },
   computed: {
@@ -138,6 +140,9 @@ export default {
       const infos = this.messages.filter(m => m.messageId === 'RECEIVE_INFO').map(m => this.buildInfoMessage(m).content)
       return infos.slice(-1)[0] || ''
     },
+    yourTurnTitle () {
+      return this.inGame && !this.isGameOver && !this.isOtherTurn && this.updatedStateCount >= 3
+    },
     isOtherTurn () {
       return this.ownId !== this.currentPlayerId
     },
@@ -168,7 +173,24 @@ export default {
       return this.possibleTickets.map(t => ({ id: t, display: this.displayTicket(t) }))
     }
   },
+  watch: {
+    routesP1 (now, before) { this.markFresh(now, before) },
+    routesP2 (now, before) { this.markFresh(now, before) },
+    yourTurnTitle: { immediate: true, handler (mine) { document.title = mine ? '● Your turn · TchuTchu' : 'TchuTchu' } }
+  },
+  beforeUnmount () {
+    document.title = 'TchuTchu'
+    clearTimeout(this.freshTimer)
+  },
   methods: {
+    /** Flashes the route just claimed, so a move made while you looked away doesn't go unnoticed. */
+    markFresh (now, before) {
+      const added = (now || []).filter(i => !(before || []).includes(i))
+      if (!added.length) return
+      this.freshRoute = added[added.length - 1]
+      clearTimeout(this.freshTimer)
+      this.freshTimer = setTimeout(() => { this.freshRoute = -1 }, 4500)
+    },
     // Helper to strip picture URL from "name|pictureUrl" format
     stripPictureFromName (name) {
       const pipeIndex = name.indexOf('|')

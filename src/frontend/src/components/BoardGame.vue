@@ -1,14 +1,14 @@
 <template>
   <div id="board-game">
     <div v-if="dataMap.generated" class="generated-board">
-      <TrainMap :map="dataMap.generated" :interactive="!isDisabled && !isDrawing" :claimed="claimedColors"
+      <TrainMap :map="dataMap.generated" :interactive="!isDisabled && !isDrawing" :claimed="claimedColors" :fresh="freshRouteId"
         :highlightStations="[...destinations, ...possibleDestinations]" @route-click="onGeneratedRouteClick"/>
     </div>
     <template v-else>
     <div v-for="(r, i) in dataMap.routes" :key="r.id" class="route">
       <div v-for="chunk in r.length" :key="r.id+'_'+chunk+i" :id="r.id+'_'+chunk" @mouseover="increaseRoute(i)" @mouseleave="decreaseRoute(i)"
       :style="{ backgroundColor: getStyle(r, i), border: getBorder(r, i), scale: getTransform(r, i)}" @click="seize(r, i)"
-      class="chunk">{{ getContent(i) }}
+      :class="['chunk', { fresh: i === freshRoute }]">{{ getContent(i) }}
       </div>
     </div>
     <div v-for="s in dataMap.stations" :key="'station'+s.id" :style="{ backgroundColor: getBCStation(s), border: getBorderStation(s)}"
@@ -43,7 +43,7 @@ export default {
   },
   props: ['displayedTickets', 'onTicketsSelected', 'dataMap', 'isDisabled', 'cards',
     'seizeRoute', 'isDrawing', 'takenRoutesP1', 'takenRoutesP2', 'tunnelAdditonalCards',
-    'seizeTunnel', 'wagons', 'tickets'],
+    'seizeTunnel', 'wagons', 'tickets', 'freshRoute'],
   data () {
     return {
       routesSize: Array.from({ length: 100 }, _ => false),
@@ -69,6 +69,9 @@ export default {
     destinations () {
       return new Set(this.dataMap.tickets.filter(t => this.tickets.includes(t.id))
         .flatMap(t => t.from.map(f => f.id).concat(t.to.map(f => f.id))))
+    },
+    freshRouteId () {
+      return this.freshRoute >= 0 && this.dataMap.routes[this.freshRoute] ? this.dataMap.routes[this.freshRoute].id : null
     },
     claimedColors () {
       const claimed = {}
@@ -235,6 +238,11 @@ img {
     right: 100%;
     justify-self: flex-end;
   }
+}
+
+.chunk.fresh { animation: fresh 1.1s ease-in-out 4; z-index: 5; }
+@keyframes fresh {
+  50% { box-shadow: 0 0 0 3px #ffc94a, 0 0 14px 4px rgba(255, 201, 74, .9); }
 }
 
 @media (max-width: 760px) {
