@@ -124,6 +124,38 @@
       <p v-for="(l, i) in statusLines" :key="i" v-html="l"></p>
     </div>
 
+    <section v-if="travel.games && !dataSent" class="travel panel" aria-label="Your travel log">
+      <div class="travel-head">
+        <p class="eyebrow">Your travel log</p>
+        <button v-if="canRematch && !hasChosenMode" type="button" class="btn btn-small" @click="rematch">Play {{ last.boardTitle }} again</button>
+      </div>
+      <dl class="travel-figures board">
+        <div><dt>Games</dt><dd>{{ travel.games }}</dd></div>
+        <div><dt>Won</dt><dd>{{ travel.wins }}</dd></div>
+        <div><dt>Best score</dt><dd>{{ travel.best }}</dd></div>
+        <div><dt>Tickets finished</dt><dd>{{ travel.ticketsDone }}<small>/{{ travel.ticketsKept }}</small></dd></div>
+        <div><dt>Winning streak</dt><dd>{{ travel.streak.current }}<small> best {{ travel.streak.best }}</small></dd></div>
+        <div v-for="v in travel.vs" :key="v.level"><dt>vs {{ v.level }}</dt><dd>{{ v.wins }}<small>/{{ v.games }}</small></dd></div>
+      </dl>
+      <ul class="stamps">
+        <li v-for="s in travel.stamps" :key="s.id" :class="{ earned: s.earned }" :title="s.how">
+          <strong>{{ s.name }}</strong><span>{{ s.how }}</span>
+        </li>
+      </ul>
+      <table class="journeys">
+        <tbody>
+          <tr v-for="(g, i) in recentGames" :key="i" :class="{ won: g.won }">
+            <td class="when">{{ day(g.at) }}</td>
+            <td>{{ g.board }}</td>
+            <td class="rival">{{ g.opponent }}</td>
+            <td class="score">{{ g.mine }} – {{ g.theirs }}</td>
+            <td class="res">{{ g.won ? 'won' : g.draw ? 'draw' : 'lost' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="hint">Kept in this browser only.</p>
+    </section>
+
     <div class="rail" aria-hidden="true">
       <div class="sleepers"></div>
       <div class="loco" :class="{ leaving: dataSent }">
@@ -148,6 +180,7 @@ import { mapGetters } from 'vuex'
 import TrainMap from '@/components/TrainMap.vue'
 import { encodeMapSpec } from '@/maps/gameMap'
 import { fetchGallery, fetchMap } from '@/maps/api'
+import { readLog, stats, lastSetup, saveSetup } from '@/travelLog'
 
 export default {
   components: { TrainMap },
@@ -176,11 +209,22 @@ export default {
       mapCities: 36,
       mapSeed: 1,
       curatedMaps: [],
-      thumbs: {}
+      thumbs: {},
+      log: readLog(),
+      last: lastSetup()
     }
   },
   computed: {
     ...mapGetters('auth', ['userName', 'userPicture', 'isAuthenticated']),
+    travel () {
+      return stats(this.log)
+    },
+    recentGames () {
+      return this.log.slice(-5).reverse()
+    },
+    canRematch () {
+      return !!(this.last && this.last.mode === 'PLAY_BOT' && this.last.name)
+    },
     hasChosenMode () {
       return this.chosenMode !== ''
     },
@@ -228,6 +272,15 @@ export default {
     if (this.isAuthenticated && this.userName) {
       this.name = this.userName
     }
+    // settings of the last game: name and opponent are remembered, "Rematch" on the result card starts right away
+    if (this.last) {
+      if (!this.name && this.last.name) this.name = this.last.name
+      if (this.levels.some(l => l.id === this.last.botLevel)) this.botLevel = this.last.botLevel
+    }
+    if (sessionStorage.getItem('rematch')) {
+      sessionStorage.removeItem('rematch')
+      if (this.canRematch) this.rematch()
+    }
     // "Play this map" from the map generator lands here with the map in the query
     const { region, cities, seed } = this.$route.query
     if (region) {
@@ -252,6 +305,32 @@ export default {
       } catch (e) {
         this.curatedMaps = []
       }
+    },
+    /** Same board, same opponent as last time, as soon as the socket is up. */
+    rematch () {
+      const { name, spec, botLevel } = this.last
+      this.chosenMode = 'PLAY_BOT'
+      this.name = name
+      this.botLevel = botLevel
+      this.dataSent = true
+      const playerData = this.userPicture ? `${name}|${this.userPicture}` : name
+      const data = btoa(unescape(encodeURIComponent(playerData))) + ' ' + spec + ' ' + botLevel
+      let tries = 0
+      const go = () => {
+        const client = this.$root.stompClient
+        if (client && client.connected) this.sendSetupGame('PLAY_BOT', data)
+        else if (tries++ < 60) setTimeout(go, 150)
+        else this.dataSent = false
+      }
+      go()
+    },
+    boardTitle () {
+      if (this.board === 'classic') return 'Switzerland'
+      const curated = this.curatedMaps.find(m => m.id === this.board)
+      return curated ? this.shortTitle(curated.title) : this.mapRegion
+    },
+    day (at) {
+      return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
     },
     shortTitle (title) {
       return title.split(',')[0]
@@ -303,6 +382,7 @@ export default {
         } else if (this.chosenMode === 'PLAY_BOT') {
           data = encoded + ' ' + this.mapSpec() + ' ' + this.botLevel
         }
+        saveSetup({ mode: this.chosenMode, name: this.name, botLevel: this.botLevel, spec: this.mapSpec(), boardTitle: this.boardTitle() })
         this.sendSetupGame(this.chosenMode, data)
         this.dataSent = true
       }
@@ -312,6 +392,27 @@ export default {
 </script>
 
 <style scoped>
+.travel { padding: 18px 22px; max-width: 860px; }
+.travel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.travel-head .eyebrow { margin: 0; }
+.travel-figures { display: flex; flex-wrap: wrap; gap: 6px 26px; padding: 12px 18px; margin: 0 0 14px; }
+.travel-figures dt { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #9fa9a8; }
+.travel-figures dd { margin: 2px 0 0; font-size: 22px; font-weight: 600; color: var(--amber); }
+.travel-figures dd small { font-size: 12px; font-weight: 400; color: #9fa9a8; }
+.stamps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; }
+.stamps li { display: flex; flex-direction: column; padding: 6px 12px; border: 1.5px dashed var(--line); border-radius: 8px; color: var(--ink-2); opacity: .55; max-width: 190px; }
+.stamps li strong { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.stamps li span { font-size: 11px; }
+.stamps li.earned { opacity: 1; border-style: solid; border-color: var(--signal); color: var(--signal); transform: rotate(-1.2deg); background: rgba(218, 41, 28, .05); }
+.stamps li.earned:nth-child(even) { transform: rotate(1deg); }
+.journeys { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 13px; }
+.journeys td { padding: 5px 8px 5px 0; border-bottom: 1px dashed var(--line); }
+.journeys .when, .journeys .rival { color: var(--ink-2); }
+.journeys .score, .journeys .res { text-align: right; white-space: nowrap; }
+.journeys .res { color: var(--signal); font-weight: 600; }
+.journeys tr.won .res { color: #2e7d32; }
+@media (max-width: 640px) { .journeys .rival { display: none; } }
+
 .lobby {
   position: relative;
   display: flex;
