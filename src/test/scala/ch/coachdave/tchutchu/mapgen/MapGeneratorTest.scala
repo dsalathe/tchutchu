@@ -110,6 +110,14 @@ class MapGeneratorTest extends AnyFlatSpec with Matchers:
       MapGenerator.rebalance(r).routes shouldBe r.routes // curated boards are already balanced: running it again changes nothing
   }
 
+  "Town names" should "lose the administrative prefix some sources add" in {
+    MapGenerator.tidyName("Metropolitan City of Palermo") shouldBe "Palermo"
+    MapGenerator.tidyName("metropolitan city of Sassari") shouldBe "Sassari"
+    MapGenerator.tidyName("Cefalù") shouldBe "Cefalù"
+    val service = MapService(_ => throw RegionSourceUnavailableException("offline"))
+    all(service.curated.flatMap(_.stations.map(_.name))) should not include "ity of"
+  }
+
   "Delaunay" should "triangulate a square into 5 edges" in {
     Delaunay.edges(Vector(Pt(0, 0), Pt(1, 0), Pt(1, 1.1), Pt(0, 1))) should have size 5
   }

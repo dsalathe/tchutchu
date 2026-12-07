@@ -95,6 +95,10 @@ object MapGenerator:
     }.sortBy(_.id)
     m.copy(routes = routes, stats = computeStats(m.stations.size, routes, m.tickets))
 
+  /** Wikidata sometimes hands back the administrative unit ("Metropolitan City of Palermo") instead of the town. */
+  def tidyName(name: String): String =
+    name.trim.replaceFirst("(?i)^(metropolitan city|city|municipality|province) of ", "")
+
   def generate(data: RegionData, params: GenParams): GeneratedMap =
     val rnd = new Random(params.seed)
 
@@ -105,6 +109,7 @@ object MapGenerator:
 
     // 1. Cities
     val candidates = data.places
+      .map(p => p.copy(name = tidyName(p.name)))
       .filter(p => p.name.trim.nonEmpty)
       .map(p => (p, proj(p.pos)))
       .filter((_, pt) => Geometry.inside(pt, outlinePts))
