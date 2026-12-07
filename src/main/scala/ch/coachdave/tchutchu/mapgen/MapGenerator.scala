@@ -116,7 +116,7 @@ object MapGenerator:
       .groupBy(_._1.name).values.map(_.maxBy(_._1.population)).toList // one station per name
       .sortBy((p, _) => (-p.population, p.name, p.osmId))
     if candidates.size < GenParams.MinCities then
-      throw GenerationException(s"Only ${candidates.size} towns found in ${data.name}; try a larger region")
+      throw GenerationException(s"Only ${candidates.size} towns and villages found in ${data.name}; try a larger region")
     val chosen = pickSpread(candidates, params.cities, outlinePts)
     val stationPts = chosen.map(_._2).toVector
     val n = stationPts.size
