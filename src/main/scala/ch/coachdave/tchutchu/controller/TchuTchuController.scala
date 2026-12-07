@@ -154,7 +154,7 @@ class TchuTchuController(mapService: MapService) {
           sendMap(principal, mapOf(gameId))
           gameIdToGameState.asMap.put(gameId, Game.updatePlayer(gs, principal.getName, playerId))
 
-      case PLAY =>//TODO add FORFEIT action here?
+      case PLAY =>
         val gameId = userIdToGameId.asMap.get(userId)
         if gameId == null then
           messagingTemplate.convertAndSendToUser(principal.getName, "/queue/tchu-events",
@@ -165,6 +165,12 @@ class TchuTchuController(mapService: MapService) {
           val seat = Option(gameIdToGameState.asMap.get(gameId)).flatMap(_.playerMap.get(playerId))
           if !seat.exists(_.isInstanceOf[BotPlayer]) then applyPlay(gameId, playerId, message.playAction, message.data)
 
+
+      case FORFEIT =>
+        for
+          gameId <- Option(userIdToGameId.asMap.get(userId))
+          playerId <- Option(userIdToPlayerId.asMap.get(userId))
+        do forfeit(gameId, playerId)
 
       case CHAT =>
         println("CHAT case")
@@ -201,6 +207,15 @@ class TchuTchuController(mapService: MapService) {
     val newGameState = Game.updateGame(gs, playerId, action, data, MapSerdes(mapOf(gameId)))
     if newGameState.isOver then Game.endPhase(newGameState, mapOf(gameId))
     gameIdToGameState.asMap.put(gameId, newGameState)
+  }
+
+  /** A human gives up: the game ends at once and the rival wins. Ignored for spectators, unstarted and finished games. */
+  private def forfeit(gameId: String, playerId: PlayerId): Unit = withGameLock(gameId) {
+    Option(gameIdToGameState.asMap.get(gameId))
+      .filter(gs => gs.isGameFull && !gs.isOver)
+      .filterNot(_.playerMap.get(playerId).exists(_.isInstanceOf[BotPlayer]))
+      .foreach(gs => gameIdToGameState.asMap.put(gameId, Game.forfeit(gs, playerId, mapOf(gameId))))
+    fastGames.remove(gameId)
   }
 
   /** Lets the computer players of a game think for a moment, then make a move. */

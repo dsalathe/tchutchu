@@ -66,6 +66,10 @@ public final class Info {
         return String.format(DRAW, String.join(AND_SEPARATOR, playerNames), points);
     }
 
+    public static String gaveUp(String quitter, String winner) {
+        return String.format(GAVE_UP, quitter, winner);
+    }
+
     public String willPlayFirst() {
         return String.format(WILL_PLAY_FIRST, playerName);
     }

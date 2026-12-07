@@ -13,6 +13,14 @@
       <div class="top-left">
         <div id="stats">
           <StateInfo :player1="player1" :player2="player2" :ownId="ownId" :currentPlayerId="currentPlayerId" :isGameOver="isGameOver" :spectating="spectating" />
+          <div v-if="canGiveUp" class="give-up" :class="{ asking: confirmGiveUp }">
+            <template v-if="confirmGiveUp">
+              <span>Give up? {{ rivalName }} wins.</span>
+              <button type="button" class="btn btn-small" @click="confirmGiveUp = false">Keep playing</button>
+              <button type="button" class="btn btn-small btn-danger" @click="giveUp">Give up</button>
+            </template>
+            <button v-else type="button" class="give-up-link" @click="confirmGiveUp = true" title="End the game now; your rival wins">Give up</button>
+          </div>
         </div>
         <div id="chat"><Chat :displayedMessages="displayedMessages" :sendChatMessage="sendChatMessage" :isInGame="inGame" /></div>
       </div>
@@ -128,6 +136,7 @@ export default {
       dataMsg: '',
       isFirstCardDrawn: false,
       dismissed: false,
+      confirmGiveUp: false,
       freshRoute: -1,
       freshTimer: null,
       ticketTab: 0,
@@ -209,7 +218,18 @@ export default {
     spectatedName () {
       return this.stripPictureFromName(this.ownId === 1 ? this.player2Name : this.player1Name)
     },
+    /** Who gave up, or -1: then the result card says so instead of comparing scores. */
+    forfeitId () {
+      return this.summary && Number.isInteger(this.summary.forfeit) ? this.summary.forfeit : -1
+    },
+    canGiveUp () {
+      return this.inGame && !this.spectating && !this.isGameOver
+    },
+    rivalName () {
+      return this.stripPictureFromName(this.ownId === 0 ? this.player2Name : this.player1Name)
+    },
     resultTitle () {
+      if (this.forfeitId >= 0 && !this.spectating) return this.forfeitId === this.ownId ? 'You gave up' : `${this.rivalName} gave up`
       if (this.winnerId === null || this.winnerId === undefined || this.winnerId < 0) return 'It\'s a draw!'
       return this.winnerId === this.ownId && !this.spectating ? 'You won!' : `${this.stripPictureFromName(this.winnerId === 0 ? this.player1Name : this.player2Name)} wins`
     },
@@ -332,6 +352,10 @@ export default {
       const t = this.dataMap.tickets[ticket]
       const find = this.ownComponents
       return t.from.some(f => t.to.some(to => find(f.id) === find(to.id)))
+    },
+    giveUp () {
+      this.confirmGiveUp = false
+      this.sendRequest('FORFEIT', 'NOTHING', '')
     },
     playAgain () {
       sessionStorage.clear()
@@ -512,6 +536,13 @@ export default {
 #player-state {
   width: 100%;
 }
+.give-up { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 4px; font-size: 13px; }
+.give-up.asking { justify-content: flex-start; padding: 8px 10px; border: 1.5px dashed var(--signal); border-radius: var(--radius); background: #fff3ef; }
+.give-up.asking span { flex-basis: 100%; color: var(--ink); font-weight: 600; }
+.give-up-link { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 2px 4px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.give-up-link:hover { color: var(--signal); }
+.btn-danger { background: var(--signal); border-color: var(--signal); color: #fff; }
+.btn-danger:hover { background: var(--signal-dark); border-color: var(--signal-dark); color: #fff; }
 #board { position: relative; }
 .hint-toast {
   position: absolute;
