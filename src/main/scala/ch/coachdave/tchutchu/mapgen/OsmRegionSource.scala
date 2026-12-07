@@ -239,16 +239,16 @@ object OsmRegionSource:
       math.abs(ring.zip(ring.tail :+ ring.head).map((a, b) => a.lon * k * b.lat - b.lon * k * a.lat).sum) / 2
 
   /** Keeps the main polygon, polygons at least half its size, and polygons whose centre lies near it
-   * (within half its span, at least one degree). Drops far-off islands such as Tokyo's Ogasawara or Hawaii. */
-  def dropOutlyingIslands(rings: List[List[LatLon]]): List[List[LatLon]] =
+   * (within half its span, at least `minMargin` degrees). Drops far-off islands such as Tokyo's Ogasawara or Hawaii. */
+  def dropOutlyingIslands(rings: List[List[LatLon]], minMargin: Double = 1.0): List[List[LatLon]] =
     val real = rings.filter(_.size >= 3)
     if real.size <= 1 then real
     else
       val main = real.maxBy(ringArea)
       val mainArea = ringArea(main)
       val (s, w, n, e) = bboxOf(List(main))
-      val dLat = math.max(1.0, (n - s) / 2)
-      val dLon = math.max(1.0, (e - w) / 2)
+      val dLat = math.max(minMargin, (n - s) / 2)
+      val dLon = math.max(minMargin, (e - w) / 2)
       real.filter { r =>
         val lat = r.map(_.lat).sum / r.size
         val lon = r.map(_.lon).sum / r.size
