@@ -72,6 +72,9 @@ object MapGenerator:
       .sortBy((e, d) => (-d, e.a, e.b))
       .map((e, _) => (e.a, e.b))
 
+  /** Degrees around the main land mass within which islands stay on the board. */
+  val IslandMargin = 0.5
+
   class GenerationException(msg: String) extends RuntimeException(msg)
 
   /**
@@ -102,7 +105,9 @@ object MapGenerator:
   def generate(data: RegionData, params: GenParams): GeneratedMap =
     val rnd = new Random(params.seed)
 
-    val outlineLatLon = LandMask.clip(data.outline.filter(_.size >= 3))
+    // Boundaries that run out to sea (Tokyo's reaches the Izu islands) only show their islands once clipped to land:
+    // keep the ones close to the main land mass.
+    val outlineLatLon = OsmRegionSource.dropOutlyingIslands(LandMask.clip(data.outline.filter(_.size >= 3)), IslandMargin)
     if outlineLatLon.isEmpty then throw GenerationException(s"No boundary found for ${data.name}")
     val (proj, height) = Geometry.fitProjection(outlineLatLon.flatten, Width, Padding, MaxHeight)
     val outlinePts = outlineLatLon.map(r => r.map(proj(_)).toVector)

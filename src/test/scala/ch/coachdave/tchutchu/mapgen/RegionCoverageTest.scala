@@ -116,3 +116,11 @@ class RegionCoverageTest extends AnyFunSuite:
       assert(data.places.size == 30 && data.lakes.isEmpty)
     }
   }
+
+  test("islands of a boundary that runs out to sea are dropped once clipped to land") {
+    // A Tokyo-like boundary: mainland plus a box of sea holding a chain of islands far to the south.
+    val mainland = square(35.5, 139.0, 0.5)
+    val chain = (0 until 5).map(i => square(34.6 - i * 0.35, 139.3, 0.05)).toList
+    val kept = dropOutlyingIslands(mainland :: chain, MapGenerator.IslandMargin)
+    assert(kept == List(mainland))
+  }
