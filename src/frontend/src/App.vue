@@ -18,6 +18,7 @@
       <router-link to="/rules">How to play</router-link>
       <router-link to="/technical">Behind the scenes</router-link>
     </nav>
+    <a class="hub-link" href="https://dsalathe.dev" title="David Salathé's other projects">dsalathe.dev <span aria-hidden="true">↗</span></a>
     <div class="nav-auth">
       <dsalathe-badge-long
         v-if="isAuthenticated && user"
@@ -75,7 +76,7 @@
     @dismiss-hint="hint = null" />
   <footer class="site-footer">
     <span>TchuTchu is a non-profit, open-source railway board game, first built as a learning project on the EPFL CS-108 <em>tCHu</em> course material.</span>
-    <span>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://www.wikidata.org">Wikidata</a> · <a href="https://github.com/dsalathe/tchutchu">Source on GitHub</a></span>
+    <span>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://www.wikidata.org">Wikidata</a> · <a href="https://github.com/dsalathe/tchutchu">Source on GitHub</a> · Part of <a href="https://dsalathe.dev">dsalathe.dev</a></span>
   </footer>
   <Debug
   v-if="isDev"
@@ -439,6 +440,16 @@ body {
   color: var(--paper);
 }
 
+.hub-link {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .04em;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hub-link:hover { color: var(--signal-dark); }
+
 .nav-auth {
   display: flex;
   align-items: center;
@@ -470,7 +481,8 @@ body {
 }
 @media (max-width: 760px) {
   .site-header { flex-wrap: wrap; row-gap: 6px; padding: 8px 10px 4px; }
-  .nav-auth { margin-left: auto; }
+  .hub-link { margin-left: auto; font-size: 11px; }
+  .nav-auth { margin-left: 0; }
   .nav-links { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
   .nav-links a { white-space: nowrap; padding: 5px 10px; }
 }

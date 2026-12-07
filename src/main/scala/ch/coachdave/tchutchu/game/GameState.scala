@@ -10,7 +10,8 @@ import scala.util.Random.{nextInt, shuffle}
 class GameState private(tickets: Deck[Ticket], cardState: CardState, currentPlayerId: PlayerId, players: Map[PlayerId, Player],
                         playerStates: Map[PlayerId, PlayerState], lastPlayer: Option[PlayerId], nextExpectedAction: UserAction,
                         claimedRoute: Option[Route] = None, initialClaimCards: Option[SortedBag[Card]] = None,
-                        suggestedTickets: Option[Map[PlayerId, SortedBag[Ticket]]] = None)
+                        suggestedTickets: Option[Map[PlayerId, SortedBag[Ticket]]] = None,
+                        val forfeitedBy: Option[PlayerId] = None)
   extends PublicGameState(tickets.size, cardState, currentPlayerId,  playerStates, lastPlayer):
 
   val totalCurrentSize: Int = cardState.deckSize + playerStates.map(_._2.cardCount).sum + 5 + cardState.discardsSize
@@ -93,7 +94,13 @@ class GameState private(tickets: Deck[Ticket], cardState: CardState, currentPlay
 
   def lastTurnBegins: Boolean = lastPlayer.isEmpty && playerStates(currentPlayerId).carCount <= 2
 
-  def isOver: Boolean = lastPlayer.isDefined && lastPlayer.get == currentPlayerId
+  def isOver: Boolean = forfeitedBy.isDefined || lastPlayer.isDefined && lastPlayer.get == currentPlayerId
+
+  /** The game ends at once: `playerId` gave up and the other player wins, whatever the score. */
+  def withForfeit(playerId: PlayerId): GameState =
+    require(!isOver, "the game is already over")
+    new GameState(tickets, cardState, currentPlayerId, players, playerStates, lastPlayer, nextExpectedAction,
+      claimedRoute, initialClaimCards, suggestedTickets, forfeitedBy = Some(playerId))
   
   def waitingForAdditionalCards(claimedRoute: Route, initialClaimCards: SortedBag[Card]): GameState =
     new GameState(tickets, cardState, currentPlayerId, players, playerStates, lastPlayer,
@@ -121,11 +128,11 @@ class GameState private(tickets: Deck[Ticket], cardState: CardState, currentPlay
 
   def withUpdatedPlayer(playerId: PlayerId, channelId: String): GameState =
     new GameState(tickets, cardState, currentPlayerId, players.updated(playerId, players(playerId).withNewChannel(channelId)),
-      playerStates, lastPlayer, nextExpectedAction, claimedRoute, initialClaimCards, suggestedTickets)
+      playerStates, lastPlayer, nextExpectedAction, claimedRoute, initialClaimCards, suggestedTickets, forfeitedBy)
 
   /** The same game with other players attached to the seats (spectator wrappers, test doubles). */
   def withUpdatedPlayers(newPlayers: Map[PlayerId, Player]): GameState =
-    new GameState(tickets, cardState, currentPlayerId, newPlayers, playerStates, lastPlayer, nextExpectedAction, claimedRoute, initialClaimCards, suggestedTickets)
+    new GameState(tickets, cardState, currentPlayerId, newPlayers, playerStates, lastPlayer, nextExpectedAction, claimedRoute, initialClaimCards, suggestedTickets, forfeitedBy)
 
   def forNextTurn: GameState =
     if nextExpectedAction == PLAY_TURN || nextExpectedAction == ADDITIONAL_CARDS_CHOSEN then

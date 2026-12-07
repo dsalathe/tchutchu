@@ -101,11 +101,16 @@ object Game:
       gs.currentPlayer.getInfo.lastTurnBegins(updatedGameState.playerState(gs.currentPlayerId).get.carCount))
     updatedGameState
 
+  /** `playerId` gives up: the game ends now and the other player wins. Both get the usual result. */
+  def forfeit(gs: GameState, playerId: PlayerId, map: GameMap = GameMap.swiss): GameState =
+    val over = gs.withForfeit(playerId)
+    endPhase(over, map)
+
   def endPhase(gs: GameState, map: GameMap = GameMap.swiss): GameState =
     val players: Map[PlayerId, Player] = gs.playerMap
     val summary = GameSummary.of(gs, map)
     summary.players.foreach { case (pId, score) =>
-      if score.bonus > 0 then broadcastInfo(players, players(pId).getInfo.getsLongestTrailBonus(score.trail))
+      if score.bonus > 0 && summary.forfeitedBy.isEmpty then broadcastInfo(players, players(pId).getInfo.getsLongestTrailBonus(score.trail))
     }
     broadcastNewStates(players, gs)
     val json = summary.toJson
@@ -113,10 +118,12 @@ object Game:
     // 2 players only. Need to readjust infos for more players
     val p1 = summary.players(PlayerId.PLAYER_1).total
     val p2 = summary.players(PlayerId.PLAYER_2).total
-    summary.winner match
-      case Some(PlayerId.PLAYER_1) => broadcastInfo(players, players(PlayerId.PLAYER_1).getInfo.won(p1, p2))
-      case Some(PlayerId.PLAYER_2) => broadcastInfo(players, players(PlayerId.PLAYER_2).getInfo.won(p2, p1))
-      case None => broadcastInfo(players, Info.draw(players.values.toList.map(_.getInfo.getPlayerName).asJava, p1))
+    (summary.forfeitedBy, summary.winner) match
+      case (Some(quitter), Some(other)) =>
+        broadcastInfo(players, Info.gaveUp(players(quitter).getInfo.getPlayerName, players(other).getInfo.getPlayerName))
+      case (_, Some(PlayerId.PLAYER_1)) => broadcastInfo(players, players(PlayerId.PLAYER_1).getInfo.won(p1, p2))
+      case (_, Some(PlayerId.PLAYER_2)) => broadcastInfo(players, players(PlayerId.PLAYER_2).getInfo.won(p2, p1))
+      case _ => broadcastInfo(players, Info.draw(players.values.toList.map(_.getInfo.getPlayerName).asJava, p1))
     players.values.foreach(_.congratulate(summary.winner))
     gs
 

@@ -5,9 +5,11 @@
  *
  *   node scripts/e2e-bot-game.cjs [--url http://localhost:8081] [--board <curated id>|classic] [--level relaxed|sharp]
  *                                 [--turns N] [--shots dir] [--mobile] [--keep-open-ms N] [--watch] [--drop-at N]
+ *                                 [--give-up-at N]
  *
  * --watch starts "Watch a match" (two computers) instead and waits for the result.
  * --drop-at N closes the websocket at our Nth turn: the page has to reconnect and the game go on.
+ * --give-up-at N gives up at our Nth turn (through the confirm step) and expects the result card to say so.
  * --turns N stops after N of our own turns (default: play to the end). --shots writes PNGs of the main states.
  * Needs Playwright (preinstalled in Claude cloud sessions; otherwise `npm i -g playwright`).
  * Exit code 0 when the game reached the asked point without a page error.
@@ -30,6 +32,7 @@ const maxTurns = Number(arg('turns', 100000))
 const shots = arg('shots', null)
 const mobile = !!arg('mobile', false)
 const dropAt = Number(arg('drop-at', 0))
+const giveUpAt = Number(arg('give-up-at', 0))
 const timeoutMs = Number(arg('timeout-ms', 8 * 60 * 1000))
 
 async function main () {
@@ -101,6 +104,15 @@ async function main () {
       await shot('05-reconnecting')
       await page.waitForSelector('.conn-banner', { state: 'detached', timeout: 15000 })
       continue
+    }
+    if (turns === giveUpAt) {
+      await page.click('.give-up-link')
+      await shot('06-give-up-confirm')
+      await page.locator('.give-up').getByRole('button', { name: 'Give up' }).click()
+      await page.waitForSelector('.game-over', { timeout: 10000 })
+      const title = await page.locator('#go-title').innerText()
+      if (title !== 'You gave up') throw new Error('Expected "You gave up" on the result card, got ' + title)
+      break
     }
     if (!shotMid && turns === 12) {
       shotMid = true

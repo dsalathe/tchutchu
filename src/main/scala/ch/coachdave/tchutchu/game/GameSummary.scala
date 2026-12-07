@@ -12,9 +12,12 @@ final case class PlayerScore(routePoints: Int, tickets: List[TicketScore], trail
   def total: Int = routePoints + ticketPoints + bonus
 
 /** The scoreboard shown to both players when the game ends. Tickets become public at that point. */
-final case class GameSummary(players: Map[PlayerId, PlayerScore], map: GameMap):
+final case class GameSummary(players: Map[PlayerId, PlayerScore], map: GameMap, forfeitedBy: Option[PlayerId] = None):
 
-  def winner: Option[PlayerId] =
+  /** The other player when somebody gave up, otherwise the higher total. */
+  def winner: Option[PlayerId] = forfeitedBy.map(_.next).orElse(byScore)
+
+  private def byScore: Option[PlayerId] =
     val a = players(PlayerId.PLAYER_1).total
     val b = players(PlayerId.PLAYER_2).total
     if a > b then Some(PlayerId.PLAYER_1) else if b > a then Some(PlayerId.PLAYER_2) else None
@@ -32,7 +35,8 @@ final case class GameSummary(players: Map[PlayerId, PlayerScore], map: GameMap):
       val trail = p.trail.routes.map(map.routes.indexOf).filter(_ >= 0).mkString("[", ",", "]")
       s"""{"routePoints":${p.routePoints},"ticketPoints":${p.ticketPoints},"bonus":${p.bonus},"total":${p.total},"carsLeft":${p.carsLeft},"trailLength":${p.trail.length},"trail":$trail,"tickets":$tickets}"""
     val w = winner.map(_.ordinal).getOrElse(-1)
-    s"""{"winner":$w,"players":[${PlayerId.ALL.map(id => player(players(id))).mkString(",")}]}"""
+    val f = forfeitedBy.map(_.ordinal).getOrElse(-1)
+    s"""{"winner":$w,"forfeit":$f,"players":[${PlayerId.ALL.map(id => player(players(id))).mkString(",")}]}"""
 
 object GameSummary:
 
@@ -44,7 +48,7 @@ object GameSummary:
       val partition = partitionOf(ps.routes)
       val tickets = ps.tickets.toList.asScala.toList.map(t => ticketScore(t, partition)).sortBy(-_.points)
       id -> PlayerScore(ps.claimPoints, tickets, trails(id), if trails(id).length == longest then Constants.LONGEST_TRAIL_BONUS_POINTS else 0, ps.carCount)
-    }.toMap, map)
+    }.toMap, map, gs.forfeitedBy)
 
   private def ticketScore(t: Ticket, partition: StationPartition): TicketScore =
     val reached = t.trips.filter(trip => partition.connected(trip.from, trip.to))

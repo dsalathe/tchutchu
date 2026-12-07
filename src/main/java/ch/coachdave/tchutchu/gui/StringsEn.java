@@ -66,6 +66,8 @@ public final class StringsEn {
             "\n%s receives 10 additional points for the longest trail (%s).\n";
     public static final String WINS =
             "\n%s wins with %s point%s, against %s point%s !\n";
+    public static final String GAVE_UP =
+            "\n%s gave up. %s wins the game.\n";
     public static final String DRAW =
             "\n%s are ex æqo with %s points !\n";
 
