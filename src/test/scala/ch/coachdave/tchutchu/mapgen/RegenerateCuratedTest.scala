@@ -18,8 +18,10 @@ class RegenerateCuratedTest extends AnyFunSuite:
     for m <- service.curated if Set("switzerland-36-1", "bretagne-36-1")(m.id) do
       val g = MapGenerator.generate(rebuild(m), GenParams(m.region, m.cities, m.seed))
       assert(g.stations.map(_.name) == m.stations.map(_.name), m.id)
-      // colors and tunnels depend on the full peak list, which the curated file trims
-      assert(g.routes.map(r => (r.id, r.length, r.lane)) == m.routes.map(r => (r.id, r.length, r.lane)), m.id)
+      // colors and tunnels depend on the full peak list, which the curated file trims; second tracks were
+      // added to the curated boards by MapGenerator.rebalance, on top of the ones they already had
+      def links(x: GeneratedMap) = x.routes.map(r => (r.from, r.to, r.length)).distinct.sorted
+      assert(links(g) == links(m), m.id)
   }
 
   test("every board keeps stations apart and offers enough car slots") {

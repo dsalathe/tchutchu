@@ -18,6 +18,9 @@ run-local:
 # Bot-versus-bot balance report, e.g. make sim ARGS="--map classic --games 200 --routes --tickets" (see --help)
 sim: keystore build-info
 	@$(MVN_BACKEND) -q compile exec:java -Dexec.mainClass=ch.coachdave.tchutchu.sim.Simulate -Dexec.args="$(ARGS)"
+# Rewrites the curated boards with the current balance rules (second track on chokepoints), offline.
+upgrade-maps:
+	@$(MVN_BACKEND) -q test-compile exec:java -Dexec.classpathScope=test -Dexec.mainClass=ch.coachdave.tchutchu.mapgen.RegenerateCuratedMain -Dexec.args="$(ARGS)"
 # Plays a full game against the computer in a headless browser, against a running server (make run-local).
 e2e:
 	node scripts/e2e-bot-game.cjs $(ARGS)

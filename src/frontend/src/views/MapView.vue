@@ -10,7 +10,8 @@
       <h1>{{ map.title }}</h1>
       <div class="layout">
         <div class="map-frame">
-          <TrainMap :map="map" :highlightStations="highlight" :focusRoutes="null"/>
+          <TrainMap :map="map" :highlightStations="highlight" :focusRoutes="null" :claimed="traffic ? heat : {}"/>
+          <div v-if="traffic" class="legend"><span>rarely claimed</span><i></i><span>almost every game</span></div>
         </div>
         <aside>
           <div class="actions">
@@ -33,10 +34,23 @@
               <span class="num">{{ c.value }}</span>
             </div>
           </div>
+          <h3>Playtest</h3>
+          <ul v-if="playtest" class="stats board">
+            <li>{{ playtest.games }} games between two {{ playtest.level }} computers</li>
+            <li>Kept tickets finished: <b>{{ pct(playtest.ticketsFinished) }}</b></li>
+            <li>Average score <b>{{ Math.round(playtest.averageScore) }}</b>, decided by <b>{{ Math.round(playtest.averageMargin) }}</b></li>
+            <li>Whoever moves first wins <b>{{ pct(playtest.firstPlayerWins) }}</b></li>
+            <li>A game lasts about <b>{{ Math.round(playtest.averageTurns / 2) }}</b> turns each</li>
+            <li v-if="deadRoutes">{{ deadRoutes }} route{{ deadRoutes > 1 ? 's' : '' }} nobody ever claimed</li>
+          </ul>
+          <p v-else-if="playtestError" class="hint">No playtest for this map: {{ playtestError }}</p>
+          <p v-else class="hint"><span class="spinner"></span>Two computers are playing this board {{ games }} times…</p>
+          <button v-if="playtest" class="btn btn-small" @click="traffic = !traffic">{{ traffic ? 'Show route colors' : 'Show where games are fought' }}</button>
           <h3>Tickets ({{ map.tickets.length }})</h3>
           <ul class="tickets board">
             <li v-for="(t, i) in sortedTickets" :key="i" @mouseenter="highlight = [t.from, t.to]" @mouseleave="highlight = []">
-              {{ map.stations[t.from].name }} – {{ map.stations[t.to].name }} <b>{{ t.points }}</b>
+              <span>{{ map.stations[t.from].name }} – {{ map.stations[t.to].name }}</span>
+              <span><small v-if="t.done >= 0" :title="'Finished in ' + pct(t.done) + ' of the playtest games where a computer kept it'">{{ pct(t.done) }}</small> <b>{{ t.points }}</b></span>
             </li>
           </ul>
           <p class="params">Region “{{ map.region }}”, {{ map.cities }} cities, seed {{ map.seed }}</p>
@@ -49,13 +63,13 @@
 <script>
 import TrainMap from '@/components/TrainMap.vue'
 import { CAR_COLORS } from '@/maps/render'
-import { generateMap, randomSeed } from '@/maps/api'
+import { generateMap, fetchPlaytest, randomSeed } from '@/maps/api'
 
 export default {
   name: 'MapView',
   components: { TrainMap },
   data () {
-    return { map: null, loading: false, error: '', highlight: [], copied: false }
+    return { map: null, loading: false, error: '', highlight: [], copied: false, playtest: null, playtestError: '', traffic: false, games: 30 }
   },
   computed: {
     colorRows () {
@@ -63,7 +77,19 @@ export default {
       return Object.keys(CAR_COLORS).map(name => ({ name, value: byColor[name] || 0, fill: CAR_COLORS[name] }))
     },
     maxColor () { return Math.max(1, ...this.colorRows.map(c => c.value)) },
-    sortedTickets () { return [...this.map.tickets].sort((a, b) => a.points - b.points) }
+    sortedTickets () {
+      const done = this.playtest ? this.playtest.ticketsDone : []
+      return this.map.tickets.map((t, i) => ({ ...t, done: done[i] === undefined ? -1 : done[i] })).sort((a, b) => a.points - b.points)
+    },
+    deadRoutes () { return Object.values(this.playtest.routeUsage).filter(u => u === 0).length },
+    /** Route id -> color from pale (never claimed) to signal red (claimed in every game). */
+    heat () {
+      const colors = {}
+      for (const [id, u] of Object.entries(this.playtest.routeUsage)) {
+        colors[id] = `hsl(${Math.round(48 - 44 * u)} ${Math.round(40 + 50 * u)}% ${Math.round(88 - 42 * u)}%)`
+      }
+      return colors
+    }
   },
   watch: {
     '$route.query': { handler () { this.load() }, immediate: true }
@@ -73,10 +99,16 @@ export default {
       const { region, cities, seed } = this.$route.query
       if (!region) return
       this.loading = true
+      this.playtest = null
+      this.playtestError = ''
+      this.traffic = false
       this.error = ''
       try {
         this.map = await generateMap({ region, cities: Number(cities) || 36, seed: Number(seed) || 1 })
         document.title = `${this.map.title} · TchuTchu maps`
+        const id = this.map.id
+        fetchPlaytest(id).then(p => { if (this.map && this.map.id === id) this.playtest = p })
+          .catch(e => { this.playtestError = e.message })
       } catch (e) {
         this.error = e.message
         this.map = null
@@ -84,6 +116,7 @@ export default {
         this.loading = false
       }
     },
+    pct (share) { return Math.round(share * 100) + '%' },
     play () {
       this.$router.push({ path: '/', query: { region: this.map.region, cities: this.map.cities, seed: this.map.seed } })
     },
@@ -127,7 +160,11 @@ aside { flex: 1 1 280px; max-width: 380px; font-size: 14px; }
 .num { text-align: right; }
 .tickets { list-style: none; padding: 8px 10px; max-height: 380px; overflow: auto; }
 .tickets li { display: flex; justify-content: space-between; padding: 3px 6px; cursor: default; border-radius: 4px; }
-.tickets li b { color: var(--amber); }
+.tickets li b { color: var(--amber); display: inline-block; min-width: 2ch; text-align: right; }
+.tickets li small { color: #9fa9a8; font-size: 11px; margin-right: 6px; }
+.stats b { color: var(--amber); font-weight: 600; }
+.legend { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); background: var(--card); border-top: 1.5px solid var(--ink); }
+.legend i { flex: 1; min-width: 60px; height: 10px; border: 1.5px solid var(--ink); border-radius: 3px; background: linear-gradient(90deg, hsl(48 40% 88%), hsl(26 65% 67%), hsl(4 90% 46%)); }
 .tickets li:hover { background: var(--board-2); }
 .params { color: var(--muted); font-size: 12px; }
 .status { padding: 40px 0; font-size: 17px; }

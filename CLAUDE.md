@@ -55,6 +55,11 @@ that were finished (below ~60% the board is too tight or tickets too long); rout
 `fairness` (0-100) folds win split and first-player edge into one number for comparing boards. Use it before and after any
 change to `BotBrain`, `MapGenerator` or the scoring constants, and quote the numbers in the PR.
 
+Board rules that came out of it (`MapGenerator`): a route whose loss forces a detour of 6 cars or more (or cuts a town
+off) gets a second track, and routes of length 6 take any color. `make upgrade-maps` applies the current rules to the
+curated boards in place (`MapGenerator.rebalance`: stations, lengths and tickets stay, so share links keep working).
+`GET /api/maps/{id}/playtest` runs 30 expert games on a board; the map page shows the result and a traffic view.
+
 ### Tuning the computer
 
 Three levels: `Relaxed`, `Sharp`, `Expert` (`ai/BotBrain`). Expert's knobs can be overridden per run without recompiling:

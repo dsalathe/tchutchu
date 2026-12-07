@@ -41,3 +41,13 @@ class MapControllerTest extends BaseAppTest:
   @Test
   def missingMapIs404(): Unit =
     assertEquals(HttpStatus.NOT_FOUND, restTemplate.getForEntity(s"http://localhost:$port/api/maps/nope", classOf[String]).getStatusCode)
+
+  @Test
+  def playtestsACuratedMap(): Unit =
+    val gallery = restTemplate.getForEntity(s"http://localhost:$port/api/maps/gallery", classOf[String]).getBody
+    val id = "\"id\":\"([^\"]+)\"".r.findFirstMatchIn(gallery).get.group(1)
+    val res = restTemplate.getForEntity(s"http://localhost:$port/api/maps/$id/playtest", classOf[String])
+    assertEquals(HttpStatus.OK, res.getStatusCode)
+    assertTrue(res.getBody.contains("\"ticketsFinished\""))
+    assertTrue(res.getBody.contains("\"routeUsage\""))
+    assertEquals(HttpStatus.NOT_FOUND, restTemplate.getForEntity(s"http://localhost:$port/api/maps/nope/playtest", classOf[String]).getStatusCode)

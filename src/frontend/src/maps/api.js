@@ -8,6 +8,7 @@ async function getJson (url) {
 
 export const fetchGallery = () => getJson('/api/maps/gallery')
 export const fetchMap = id => getJson(`/api/maps/${encodeURIComponent(id)}`)
+export const fetchPlaytest = id => getJson(`/api/maps/${encodeURIComponent(id)}/playtest`)
 export const generateMap = ({ region, cities, seed }) =>
   getJson(`/api/maps/generate?region=${encodeURIComponent(region)}&cities=${cities}&seed=${seed}`)
 

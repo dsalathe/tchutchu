@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
 
 @RestController
 @RequestMapping(path = Array("/api/maps"))
-class MapController(service: MapService):
+class MapController(service: MapService, playtests: ch.coachdave.tchutchu.sim.PlaytestService):
 
   private val log = org.slf4j.LoggerFactory.getLogger(classOf[MapController])
 
@@ -28,6 +28,12 @@ class MapController(service: MapService):
   @GetMapping(path = Array("/{id}"))
   def byId(@PathVariable("id") id: String): ResponseEntity[GeneratedMap] =
     service.byId(id).map(ResponseEntity.ok(_)).getOrElse(ResponseEntity.notFound().build())
+
+  /** Playtest numbers for a map this instance knows (curated, or generated recently). Slow the first time (~2 s), then cached. */
+  @GetMapping(path = Array("/{id}/playtest"))
+  def playtest(@PathVariable("id") id: String): ResponseEntity[ch.coachdave.tchutchu.sim.Playtest] =
+    service.byId(id).map(m => ResponseEntity.ok().cacheControl(CacheControl.maxAge(1, TimeUnit.HOURS)).body(playtests.playtest(m)))
+      .getOrElse(ResponseEntity.notFound().build())
 
   @ExceptionHandler(Array(classOf[IllegalArgumentException], classOf[RegionNotFoundException], classOf[MapGenerator.GenerationException]))
   def badRequest(e: RuntimeException): ResponseEntity[Map[String, String]] =
