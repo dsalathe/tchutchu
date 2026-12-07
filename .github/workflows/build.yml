@@ -127,4 +127,5 @@ jobs:
             --platform managed \
             --allow-unauthenticated \
             --timeout 3600 \
+            --max-instances 1 \
             --port 8080

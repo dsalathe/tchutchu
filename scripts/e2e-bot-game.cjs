@@ -121,8 +121,8 @@ async function main () {
       for (const t of targets) {
         await t.click({ force: true, timeout: 1500 }).catch(() => {}) // the list goes stale as soon as a move lands
         if (await page.locator('.selector .itemChoice').count()) {
-          await page.locator('.selector .itemChoice').first().click()
-          await page.click('.selector .confirmer')
+          await page.locator('.selector .itemChoice').first().click({ timeout: 3000 }).catch(() => {})
+          await page.click('.selector .confirmer', { timeout: 3000 }).catch(() => {})
         }
         await page.waitForTimeout(80)
         if ((await page.locator('.selector .itemChoice').count()) || (await routesOwned(page)) !== before || !(await myTurn())) { claimed = true; break }
