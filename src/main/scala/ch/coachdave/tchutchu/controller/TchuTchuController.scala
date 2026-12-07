@@ -204,17 +204,21 @@ class TchuTchuController(mapService: MapService) {
   }
 
   /** Lets the computer players of a game think for a moment, then make a move. */
-  private def scheduleBot(gameId: String): Unit =
+  private def scheduleBot(gameId: String): Unit = if botRunPending.add(gameId) then
     val base = if fastGames.contains(gameId) then math.min(botDelayMs, 140L) else botDelayMs
     botScheduler.schedule((() => runBot(gameId)): Runnable, base + scala.util.Random.nextInt(base.toInt + 1), TimeUnit.MILLISECONDS)
 
   /** Thinking time of the computer player; TCHUTCHU_BOT_DELAY_MS=20 makes local end-to-end runs fast. */
   private val botDelayMs: Long = sys.env.get("TCHUTCHU_BOT_DELAY_MS").flatMap(_.toLongOption).filter(_ >= 0).getOrElse(700L)
+  /** Games with a computer move already on the scheduler: every state update wakes every bot of the game, and
+   *  without this two bots watching each other doubled the scheduled moves each turn and raced through the game. */
+  private val botRunPending = ConcurrentHashMap.newKeySet[String]()
   /** Games watched at "fast" speed. */
   private val fastGames = ConcurrentHashMap.newKeySet[String]()
 
   /** One move per run: the first computer player that has something to do moves; the new state wakes whoever is next. */
   private def runBot(gameId: String): Unit =
+    botRunPending.remove(gameId)
     try
       val bots = Option(gameIdToGameState.asMap.get(gameId)).toList.flatMap(_.playerMap.collect { case (pId, b: BotPlayer) => (pId, b) })
       bots.foreach(_._2.woken())

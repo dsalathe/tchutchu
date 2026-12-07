@@ -197,7 +197,7 @@ export default {
       watchSpeed: 'fast',
       speeds: [
         { id: 'normal', name: 'Normal', sub: 'About a move per second' },
-        { id: 'fast', name: 'Fast', sub: 'A whole game in a minute or two' }
+        { id: 'fast', name: 'Fast', sub: 'A whole game in under a minute' }
       ],
       chosenMode: '',
       name: '',
