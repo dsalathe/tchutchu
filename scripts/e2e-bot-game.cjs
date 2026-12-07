@@ -4,9 +4,10 @@
  * It is the end-to-end smoke test, and the quickest way to get the app into a given state for a screenshot.
  *
  *   node scripts/e2e-bot-game.cjs [--url http://localhost:8081] [--board <curated id>|classic] [--level relaxed|sharp]
- *                                 [--turns N] [--shots dir] [--mobile] [--keep-open-ms N] [--watch]
+ *                                 [--turns N] [--shots dir] [--mobile] [--keep-open-ms N] [--watch] [--drop-at N]
  *
  * --watch starts "Watch a match" (two computers) instead and waits for the result.
+ * --drop-at N closes the websocket at our Nth turn: the page has to reconnect and the game go on.
  * --turns N stops after N of our own turns (default: play to the end). --shots writes PNGs of the main states.
  * Needs Playwright (preinstalled in Claude cloud sessions; otherwise `npm i -g playwright`).
  * Exit code 0 when the game reached the asked point without a page error.
@@ -28,6 +29,7 @@ const level = arg('level', 'relaxed')
 const maxTurns = Number(arg('turns', 100000))
 const shots = arg('shots', null)
 const mobile = !!arg('mobile', false)
+const dropAt = Number(arg('drop-at', 0))
 const timeoutMs = Number(arg('timeout-ms', 8 * 60 * 1000))
 
 async function main () {
@@ -44,6 +46,13 @@ async function main () {
     await page.screenshot({ path: path.join(shots, name + '.png') })
   }
 
+  // keep track of the page's sockets so that --drop-at can cut the connection
+  await page.addInitScript(() => {
+    window.__sockets = []
+    const Native = window.WebSocket
+    window.WebSocket = function (...a) { const ws = new Native(...a); window.__sockets.push(ws); return ws }
+    window.WebSocket.prototype = Native.prototype
+  })
   await page.goto(url)
   if (arg('watch', false)) return watch(page, browser, shot, errors)
   await page.getByRole('button', { name: /Play the computer/ }).click()
@@ -77,7 +86,7 @@ async function main () {
     (await page.locator('.cards-pile').isEnabled().catch(() => false))
 
   while (turns < maxTurns && !(await over())) {
-    if (Date.now() - started > timeoutMs) throw new Error(`Timed out after ${turns} turns`)
+    if (Date.now() - started > timeoutMs) { await shot('99-timeout'); throw new Error(`Timed out after ${turns} turns`) }
     if (await page.locator('.selector .itemChoice').count()) {
       // a payment choice, a tunnel surcharge or new tickets: take the first option
       await page.locator('.selector .itemChoice').first().click()
@@ -86,6 +95,13 @@ async function main () {
     }
     if (!(await myTurn())) { await page.waitForTimeout(60); continue }
     turns++
+    if (turns === dropAt) {
+      await page.evaluate(() => window.__sockets.forEach(ws => ws.close()))
+      await page.waitForSelector('.conn-banner', { timeout: 5000 })
+      await shot('05-reconnecting')
+      await page.waitForSelector('.conn-banner', { state: 'detached', timeout: 15000 })
+      continue
+    }
     if (!shotMid && turns === 12) {
       shotMid = true
       await shot('03-midgame')
@@ -103,7 +119,7 @@ async function main () {
       const before = await routesOwned(page)
       const targets = await claimTargets(page)
       for (const t of targets) {
-        await t.click({ force: true }).catch(() => {})
+        await t.click({ force: true, timeout: 1500 }).catch(() => {}) // the list goes stale as soon as a move lands
         if (await page.locator('.selector .itemChoice').count()) {
           await page.locator('.selector .itemChoice').first().click()
           await page.click('.selector .confirmer')
@@ -114,9 +130,9 @@ async function main () {
     }
     if (claimed) continue
     // Otherwise draw two cards from the deck.
-    await page.click('.cards-pile')
+    await page.click('.cards-pile', { timeout: 3000 }).catch(() => {})
     await page.waitForTimeout(80)
-    if (await myTurn()) await page.click('.cards-pile').catch(() => {})
+    if (await myTurn()) await page.click('.cards-pile', { timeout: 3000 }).catch(() => {})
     await page.waitForTimeout(80)
   }
 

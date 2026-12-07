@@ -37,6 +37,7 @@ Things that bite:
 - Scala 3 Spring annotations need named arrays: `@GetMapping(path = Array("/x"))`.
 - Routes and tickets travel as indices into the game's map (`MapSerdes`). Never reorder `GameMap.routes`/`tickets` or `chMap.json`.
 - Game state lives in memory only (24 h cache); a deploy ends running games.
+- The page reconnects by itself when its socket drops (`App.vue` `onConnectionLost`, then `RECONNECT` resends the state); `--drop-at N` in the e2e script cuts the socket to prove it. STOMP heartbeats keep quiet sockets open.
 - Game randomness uses the global `scala.util.Random`; `Simulate` seeds it, so simulations are reproducible only single-threaded.
 
 ## Balance simulator
