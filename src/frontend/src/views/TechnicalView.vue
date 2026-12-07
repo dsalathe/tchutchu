@@ -118,6 +118,8 @@
               <br/>
                 <span class="shipped">Shipped</span> The <router-link class="link" to="/maps">map generator</router-link> turns any region into a balanced board,
                 from OpenStreetMap and Wikidata: it spreads towns, triangulates them, sizes routes to about 190 car slots, and draws tickets from shortest paths.
+                Every board is then playtested by two computer players: routes that would decide games by themselves get a second track,
+                and each map page shows how its playtest went and where games are fought.
               </li>
               <li>
                 <strong>Leveraging the power of PWA:</strong> Progressive Web Apps (PWAs) allow users to natively install the web app on their phone or even on Windows.
@@ -128,7 +130,9 @@
                 spanning trees for connecting cities and max-flow min-cut theorem for blocking efficiently the opponent... Your pick!
               <br/>
                 <span class="shipped">Shipped</span> "Play the computer" in the lobby: a heuristic bot that plans the cheapest paths for its tickets (Dijkstra over unclaimed routes),
-                collects the colors those paths need, and detours around colors it lacks. Choose a relaxed or a sharp opponent.
+                collects the colors those paths need, and detours around colors it lacks. Choose a relaxed, sharp or expert opponent; the expert secures the routes it cannot go around first.
+                The same planner powers the hint button, and "Watch a match" lets two of them play while you look over a shoulder.
+                The levels were tuned by letting them play thousands of games against each other.
               </li>
             </ul>
           </p>

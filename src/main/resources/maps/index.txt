@@ -4,3 +4,7 @@ bretagne-36-1.json
 tyrol-36-2.json
 scotland-36-2.json
 hokkaido-36-2.json
+ireland-36-3.json
+sicily-36-3.json
+catalonia-36-3.json
+sardinia-36-3.json
