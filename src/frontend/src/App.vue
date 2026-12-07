@@ -1,4 +1,5 @@
 <template>
+  <div v-if="!connected" class="conn-banner" role="status"><span class="spinner"></span>Connection lost. Reconnecting…</div>
   <header class="site-header">
     <router-link to="/" class="brand" aria-label="TchuTchu home">
       <svg class="brand-mark" viewBox="0 0 48 32" aria-hidden="true">
@@ -117,6 +118,9 @@ export default {
       playAction: 'NOTHING',
       dataMsg: '',
       connected: true,
+      retries: 0,
+      attempt: 0,
+      leaving: false,
       userId: this.retrieve('userId', ''),
       // GAME STATE DATA
       inGame: this.retrieve('inGame', false),
@@ -181,9 +185,13 @@ export default {
         ? 'ws://localhost:8081/game-ws'
         : `${wsProtocol}//${window.location.host}/game-ws`
       const socket = new WebSocket(wsUrl)
-      this.stompClient = Stomp.over(socket, { protocols: ['v12.stomp'] })
-      this.stompClient.connect({}, frame => {
+      // heartbeats keep proxies from closing a quiet socket while somebody thinks about a move
+      const client = Stomp.over(socket, { protocols: ['v12.stomp'], heartbeat: { outgoing: 20000, incoming: 10000 } })
+      this.stompClient = client
+      const attempt = ++this.attempt
+      client.connect({}, frame => {
         this.connected = true
+        this.retries = 0
         console.log('Connected: ' + frame)
         this.stompClient.subscribe('/topic/tchu-events', notification => {
           this.addMessage(JSON.parse(notification.body))
@@ -284,17 +292,26 @@ export default {
           this.sendRequest('RECONNECT', 'NOTHING', '')
           this.unsubscribeGeneral()
         }
-      })
+      }, () => this.onConnectionLost(attempt))
+    },
+    /** The socket dropped (network change, proxy timeout, a deploy): try again, the server resends the game state. */
+    onConnectionLost (attempt) {
+      if (attempt !== this.attempt || this.leaving) return
+      this.connected = false
+      const wait = Math.min(8000, 500 * 2 ** this.retries++)
+      setTimeout(() => { if (attempt === this.attempt && !this.connected) this.connect() }, wait)
     },
     disconnect () {
       if (this.stompClient !== undefined) {
         this.stompClient.disconnect()
       }
+      this.leaving = true
       this.connected = false
       console.log('Disconnected')
     },
     sendRequest (metaAction, playAction, data) {
       const userId = this.userId
+      if (!this.stompClient || !this.stompClient.connected) return // the reconnect resends the state; the move can be made again then
       this.stompClient.send('/app/tchu',
         JSON.stringify({ metaAction, playAction, data, userId }), {})
     },
