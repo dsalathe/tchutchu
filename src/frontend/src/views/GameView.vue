@@ -78,7 +78,8 @@
         </template>
         <div class="go-actions">
           <button class="btn" @click="dismissed = true">See the board</button>
-          <button class="btn btn-primary" @click="playAgain">Play again</button>
+          <button class="btn" :class="{ 'btn-primary': !canRematch }" @click="playAgain">{{ canRematch ? 'Lobby' : 'Play again' }}</button>
+          <button v-if="canRematch" class="btn btn-primary" @click="rematch">Rematch</button>
         </div>
       </div>
     </div>
@@ -98,6 +99,7 @@
 <script>
 
 import Chat from '@/components/Chat.vue'
+import { record, lastSetup } from '@/travelLog'
 import Board from '@/components/BoardGame.vue'
 import StateInfo from '@/components/StateInfo.vue'
 import GameSetup from '@/components/GameSetup.vue'
@@ -200,6 +202,10 @@ export default {
       if (!this.isGameOver || !this.dismissed || !this.summary) return []
       return this.summary.players.flatMap(p => p.trail || [])
     },
+    canRematch () {
+      const setup = lastSetup()
+      return !this.spectating && !!setup && setup.mode === 'PLAY_BOT'
+    },
     spectatedName () {
       return this.stripPictureFromName(this.ownId === 1 ? this.player2Name : this.player1Name)
     },
@@ -261,7 +267,8 @@ export default {
     routesP1 (now, before) { this.markFresh(now, before) },
     routesP2 (now, before) { this.markFresh(now, before) },
     currentPlayerId () { this.sampleTimeline() },
-    isGameOver (over) { if (over) { this.sampleTimeline(); this.ticketTab = this.ownId } },
+    isGameOver (over) { if (over) { this.sampleTimeline(); this.ticketTab = this.ownId; this.logJourney() } },
+    summary () { this.logJourney() },
     yourTurnTitle: { immediate: true, handler (mine) { document.title = mine ? '● Your turn · TchuTchu' : 'TchuTchu' } }
   },
   beforeUnmount () {
@@ -329,6 +336,31 @@ export default {
     playAgain () {
       sessionStorage.clear()
       window.location.href = '/'
+    },
+    rematch () {
+      sessionStorage.clear()
+      sessionStorage.setItem('rematch', '1')
+      window.location.href = '/'
+    },
+    /** Writes the finished game into the travel log of this browser, once. */
+    logJourney () {
+      if (!this.isGameOver || !this.scoreboard || this.spectating || sessionStorage.getItem('logged')) return
+      sessionStorage.setItem('logged', '1')
+      const [me, rival] = this.scoreboard.columns
+      const setup = lastSetup()
+      record({
+        at: Date.now(),
+        board: this.generatedMap ? this.generatedMap.title.split(',')[0] : 'Switzerland',
+        opponent: this.stripPictureFromName(this.ownId === 0 ? this.player2Name : this.player1Name),
+        level: setup && setup.mode === 'PLAY_BOT' ? setup.botLevel : null,
+        mine: me.total,
+        theirs: rival.total,
+        won: this.winnerId === this.ownId,
+        draw: this.winnerId === null || this.winnerId === undefined || this.winnerId < 0,
+        done: me.done,
+        tickets: me.tickets.length,
+        trail: me.trailLength
+      })
     },
     displayTicket (ticket) {
       const ticketData = this.dataMap.tickets[ticket]
