@@ -80,6 +80,36 @@ class MapGeneratorTest extends AnyFlatSpec with Matchers:
     an[IllegalArgumentException] should be thrownBy GenParams("x", 500, 1)
   }
 
+  "Balance rules" should "find bridges and long detours as chokepoints, worst first" in {
+    import MapGenerator.Edge
+    // a square 0-1-2-3 of short routes, a short hop 3-4 whose only other way is the long 4-0, and a dead end 2-6
+    val edges = List((0, 1, 1), (1, 2, 1), (2, 3, 1), (3, 0, 1), (3, 4, 1), (4, 0, 8), (2, 6, 2)).map((a, b, len) => (Edge(a, b, 0), len))
+    val choke = MapGenerator.chokepoints(7, edges)
+    choke shouldBe List((2, 6), (3, 4)) // the only way to station 6, then the hop that costs 8 more cars to go around
+  }
+
+  it should "let long routes take any color and give chokepoints a second track" in {
+    val m = MapGenerator.generate(Fixtures.switzerland, GenParams("Switzerland", 36, 42))
+    all(m.routes.filter(_.length >= MapGenerator.AnyColorFromLength).map(_.color)) shouldBe GeneratedMap.Neutral
+    val edges = m.routes.groupBy(r => (r.from, r.to)).values.map(_.head).toList.map(r => (MapGenerator.Edge(r.from, r.to, 0), r.length))
+    val single = m.routes.filter(_.lane == 0).map(r => (r.from, r.to)).toSet
+    val stillSingle = MapGenerator.chokepoints(m.stations.size, edges).filter(single)
+    val budget = math.round(edges.size * MapGenerator.MaxChokepointShare).toInt
+    (stillSingle.isEmpty || m.routes.count(_.lane == 2) >= budget) shouldBe true
+  }
+
+  it should "rebalance an existing board without touching stations, lengths or tickets" in {
+    val service = MapService(_ => throw RegionSourceUnavailableException("offline"))
+    for m <- service.curated do
+      val r = MapGenerator.rebalance(m)
+      r.stations shouldBe m.stations
+      r.tickets shouldBe m.tickets
+      r.routes.map(_.id) shouldBe r.routes.map(_.id).sorted
+      r.routes.map(_.id).distinct should have size r.routes.size
+      r.routes.groupBy(x => (x.from, x.to)).view.mapValues(_.head.length).toMap shouldBe m.routes.groupBy(x => (x.from, x.to)).view.mapValues(_.head.length).toMap
+      MapGenerator.rebalance(r).routes shouldBe r.routes // curated boards are already balanced: running it again changes nothing
+  }
+
   "Delaunay" should "triangulate a square into 5 edges" in {
     Delaunay.edges(Vector(Pt(0, 0), Pt(1, 0), Pt(1, 1.1), Pt(0, 1))) should have size 5
   }

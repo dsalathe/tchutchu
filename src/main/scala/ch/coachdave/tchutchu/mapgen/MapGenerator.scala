@@ -28,6 +28,15 @@ object MapGenerator:
   val MaxTicketPoints = 22
   val TargetAverageDegree = 3.2
   val DoubleRouteShare = 0.15
+  /** A single track is a chokepoint if going around it costs at least this many more cars (or cannot be done). */
+  val ChokepointDetour = 6
+  /**
+   * Routes this long take cards of any one color. Five or six cards of one given color is a long wait
+   * (there are 12 per color); in playtests such routes at the end of a line made tickets there a trap.
+   */
+  val AnyColorFromLength = 6
+  /** At most this share of the routes get a second track for being chokepoints. */
+  val MaxChokepointShare = 0.22
   val NeutralLengthShare = 0.25
   val MinTunnelShare = 0.18
   val MaxTunnelShare = 0.45
@@ -39,7 +48,52 @@ object MapGenerator:
 
   case class Edge(a: Int, b: Int, dist: Double)
 
+  /**
+   * Routes that would decide games by themselves if they had one track: whoever claims it first cuts the
+   * other player off, or forces a detour of [[ChokepointDetour]] cars or more. They get a second track.
+   * Found by playtesting with the simulator: on sparse boards half of the kept tickets died on such routes.
+   * Worst first: bridges (no way around at all), then by detour.
+   */
+  def chokepoints(n: Int, edges: List[(Edge, Int)]): List[(Int, Int)] =
+    def detour(skip: Edge, length: Int): Int =
+      val dist = Array.fill(n)(Int.MaxValue)
+      val done = Array.fill(n)(false)
+      dist(skip.a) = 0
+      var u = skip.a
+      while u != -1 && u != skip.b do
+        done(u) = true
+        for (e, len) <- edges if !(e eq skip) && (e.a == u || e.b == u) do
+          val v = if e.a == u then e.b else e.a
+          if dist(u) + len < dist(v) then dist(v) = dist(u) + len
+        u = (0 until n).filter(i => !done(i) && dist(i) != Int.MaxValue).minByOption(dist(_)).getOrElse(-1)
+      if dist(skip.b) == Int.MaxValue then Int.MaxValue else dist(skip.b) - length
+    edges.map((e, len) => (e, detour(e, len)))
+      .filter(_._2 >= ChokepointDetour)
+      .sortBy((e, d) => (-d, e.a, e.b))
+      .map((e, _) => (e.a, e.b))
+
   class GenerationException(msg: String) extends RuntimeException(msg)
+
+  /**
+   * Brings an existing board up to the current balance rules, leaving stations, lengths, tunnels and
+   * tickets as they are: long routes take any color, and chokepoints get a second track.
+   */
+  def rebalance(m: GeneratedMap): GeneratedMap =
+    val recolored = m.routes.map(r => if r.length >= AnyColorFromLength then r.copy(color = Neutral) else r)
+    val single = recolored.filter(_.lane == 0)
+    val edges = recolored.groupBy(r => (r.from, r.to)).values.map(_.head).toList.map(r => (Edge(r.from, r.to, 0), r.length))
+    val limit = math.max(0, math.round(edges.size * MaxChokepointShare).toInt - recolored.count(_.lane == 2))
+    val choke = chokepoints(m.stations.size, edges).filter(k => single.exists(r => (r.from, r.to) == k)).take(limit).toSet
+    val used = mutable.Map.empty[String, Int].withDefaultValue(0)
+    recolored.foreach(r => used(r.color) += r.length)
+    val routes = recolored.flatMap { r =>
+      if r.lane == 0 && choke((r.from, r.to)) then
+        val color = if r.length >= AnyColorFromLength then Neutral else CarColors.filterNot(_ == r.color).minBy(c => (used(c), c))
+        used(color) += r.length
+        List(r.copy(lane = 1), r.copy(id = r.id.stripSuffix("_1") + "_2", color = color, lane = 2))
+      else List(r)
+    }.sortBy(_.id)
+    m.copy(routes = routes, stats = computeStats(m.stations.size, routes, m.tickets))
 
   def generate(data: RegionData, params: GenParams): GeneratedMap =
     val rnd = new Random(params.seed)
@@ -91,11 +145,13 @@ object MapGenerator:
     val pop = chosen.map(_._1.population).toVector
     val popRank = pop.zipWithIndex.sortBy(-_._1).map(_._2).zipWithIndex.toMap
     val bigCity = (i: Int) => popRank(i) < math.max(4, (n * 0.45).toInt)
-    val doubles = withLength
-      .filter((e, len) => bigCity(e.a) && bigCity(e.b) && len <= 4)
+    // First the tracks the board cannot do without (see chokepoints), then the busiest city pairs.
+    val choke = chokepoints(n, withLength).take(math.round(selected.size * MaxChokepointShare).toInt)
+    val doubles = (choke ++ withLength
+      .filter((e, len) => bigCity(e.a) && bigCity(e.b) && len <= 4 && !choke.contains((e.a, e.b)))
       .sortBy((e, _) => (popRank(e.a) + popRank(e.b), e.a, e.b))
-      .take(doubleCount)
-      .map((e, _) => (e.a, e.b)).toSet
+      .take(math.max(0, doubleCount - choke.size))
+      .map((e, _) => (e.a, e.b))).toSet
 
     // 5. Tunnels near high terrain
     val peakPts = data.peaks.map(p => (proj(p.pos), p.elevation)).filter((pt, _) => Geometry.inside(pt, outlinePts))
@@ -279,7 +335,7 @@ object MapGenerator:
     for i <- order do
       val (a, b, len, lane) = routes(i)
       val sibling = routes.indices.find(j => j != i && routes(j)._1 == a && routes(j)._2 == b && lane > 0).map(result(_)).filter(_.nonEmpty)
-      val options = (Neutral :: CarColors).filterNot(c => sibling.contains(c) && c != Neutral)
+      val options = if len >= AnyColorFromLength then List(Neutral) else (Neutral :: CarColors).filterNot(c => sibling.contains(c) && c != Neutral)
       def cost(c: String): Double =
         val target = if c == Neutral then neutralTarget else colorTarget
         val fill = (used(c) + len) / target
