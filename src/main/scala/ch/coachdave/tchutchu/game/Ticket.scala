@@ -12,7 +12,7 @@ case class Ticket(trips: List[Trip]) extends Ordered[Ticket]:
 
   def text: String = trips match
     case Trip(from, to, points)::Nil => s"$from - $to ($points)"
-    case Trip(from, _, _)::tail => s"$from - " + collection.SortedSet(tail: _*)(Ordering.by[Trip, String](_.to.name)).map{case Trip(_, to, points) => s"$to ($points)"}.mkString("{", ", ", "}")
+    case Trip(from, _, _)::tail => s"$from - " + collection.SortedSet.from(tail)(using Ordering.by[Trip, String](_.to.name)).map{case Trip(_, to, points) => s"$to ($points)"}.mkString("{", ", ", "}")
     case Nil => ""
 
   def points(stationConnectivity: StationConnectivity): Int = trips.map(_.points(stationConnectivity)).max
